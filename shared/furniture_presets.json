@@ -1,0 +1,172 @@
+[
+  {
+    "type": "bed_single",
+    "label": "싱글 침대",
+    "size": {
+      "w": 1.0,
+      "d": 2.0,
+      "h": 0.45
+    },
+    "locked": false,
+    "clearances": []
+  },
+  {
+    "type": "bed_super_single",
+    "label": "슈퍼싱글 침대",
+    "size": {
+      "w": 1.1,
+      "d": 2.0,
+      "h": 0.45
+    },
+    "locked": false,
+    "clearances": []
+  },
+  {
+    "type": "desk_chair",
+    "label": "책상+의자",
+    "size": {
+      "w": 1.2,
+      "d": 0.6,
+      "h": 0.73
+    },
+    "locked": false,
+    "clearances": [
+      {
+        "id": "chair",
+        "kind": "pull",
+        "label": "의자 빼기",
+        "side": "front",
+        "span": [
+          0.28,
+          0.72
+        ],
+        "depth": 0.6,
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "wardrobe_2door",
+    "label": "2도어 옷장",
+    "size": {
+      "w": 0.8,
+      "d": 0.6,
+      "h": 2.0
+    },
+    "locked": false,
+    "clearances": [
+      {
+        "id": "door_l",
+        "kind": "swing",
+        "label": "왼쪽 문",
+        "side": "front",
+        "span": [
+          0,
+          0.5
+        ],
+        "hinge": "start",
+        "max_angle": 90,
+        "required": true
+      },
+      {
+        "id": "door_r",
+        "kind": "swing",
+        "label": "오른쪽 문",
+        "side": "front",
+        "span": [
+          0.5,
+          1
+        ],
+        "hinge": "end",
+        "max_angle": 90,
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "fridge",
+    "label": "원룸용 냉장고",
+    "size": {
+      "w": 0.55,
+      "d": 0.6,
+      "h": 1.6
+    },
+    "locked": false,
+    "clearances": [
+      {
+        "id": "door",
+        "kind": "swing",
+        "label": "문",
+        "side": "front",
+        "span": [
+          0,
+          1
+        ],
+        "hinge": "end",
+        "max_angle": 90,
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "washer_drum",
+    "label": "드럼세탁기",
+    "size": {
+      "w": 0.6,
+      "d": 0.6,
+      "h": 0.85
+    },
+    "locked": true,
+    "clearances": [
+      {
+        "id": "door",
+        "kind": "swing",
+        "label": "문",
+        "side": "front",
+        "span": [
+          0.15,
+          0.85
+        ],
+        "hinge": "start",
+        "max_angle": 90,
+        "required": true
+      },
+      {
+        "id": "access",
+        "kind": "access",
+        "label": "앞 공간",
+        "side": "front",
+        "span": [
+          0,
+          1
+        ],
+        "depth": 0.5,
+        "required": false
+      }
+    ]
+  },
+  {
+    "type": "hanger",
+    "label": "행거/수납장",
+    "size": {
+      "w": 0.9,
+      "d": 0.45,
+      "h": 1.7
+    },
+    "locked": false,
+    "clearances": [
+      {
+        "id": "access",
+        "kind": "access",
+        "label": "앞 공간",
+        "side": "front",
+        "span": [
+          0,
+          1
+        ],
+        "depth": 0.5,
+        "required": false
+      }
+    ]
+  }
+]

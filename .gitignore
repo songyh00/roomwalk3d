@@ -1,0 +1,15 @@
+node_modules/
+dist/
+__pycache__/
+*.pt
+*.pth
+*.safetensors
+training/datasets/*
+!training/datasets/.gitkeep
+training/runs/
+.pytest_cache/
+.venv/
+.env
+.env.*
+*.tsbuildinfo
+.DS_Store

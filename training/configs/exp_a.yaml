@@ -1,0 +1,25 @@
+# 실험 A (Before): CubiCasa5K만으로 학습. RTX 2080 Ti 11GB 기준
+name: exp_a
+data: training/datasets/cubicasa5k
+init: null            # 실험 B, C에서는 이전 단계의 best.pt 경로
+
+encoder: mit_b2       # 메모리가 부족하면 mit_b1
+encoder_weights: imagenet   # 첫 실행 때 내려받는다
+
+crop: 512
+batch: 8              # --find-batch로 확인. 부족하면 4 + accumulate 2
+accumulate: 1
+workers: 4
+epochs: 40
+lr_encoder: 6.0e-5
+lr_decoder: 6.0e-4
+weight_decay: 0.01
+warmup_steps: 500
+amp: true             # 2080 Ti는 fp16을 쓴다(bf16은 하드웨어 지원이 없다)
+
+#              배경 벽  문   창   방  계단 설비
+class_weights: [0.5, 1.0, 3.0, 3.0, 0.5, 1.0, 1.0]
+dice_classes: [1, 2, 3]
+opening_crop_prob: 0.5   # 문·창이 들어가도록 자를 확률. 두 클래스가 매우 드물다
+val_every: 2
+seed: 42

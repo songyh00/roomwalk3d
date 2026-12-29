@@ -1,0 +1,349 @@
+{
+  "version": "1.2",
+  "name": "6평 원룸 (수작업 샘플)",
+  "scale": {
+    "m_per_px": null,
+    "source": "manual",
+    "area_m2": 19.8,
+    "reference": null
+  },
+  "ceiling_height": {
+    "value": 2.3,
+    "source": "default"
+  },
+  "walls": [
+    {
+      "id": "w_top",
+      "start": [
+        -0.075,
+        -0.075
+      ],
+      "end": [
+        3.675,
+        -0.075
+      ],
+      "thickness": 0.15
+    },
+    {
+      "id": "w_right",
+      "start": [
+        3.675,
+        -0.075
+      ],
+      "end": [
+        3.675,
+        5.575
+      ],
+      "thickness": 0.15
+    },
+    {
+      "id": "w_bottom",
+      "start": [
+        -0.075,
+        5.575
+      ],
+      "end": [
+        3.675,
+        5.575
+      ],
+      "thickness": 0.15
+    },
+    {
+      "id": "w_left",
+      "start": [
+        -0.075,
+        -0.075
+      ],
+      "end": [
+        -0.075,
+        5.575
+      ],
+      "thickness": 0.15
+    },
+    {
+      "id": "w_bath_h",
+      "start": [
+        -0.075,
+        3.65
+      ],
+      "end": [
+        1.55,
+        3.65
+      ],
+      "thickness": 0.1
+    },
+    {
+      "id": "w_bath_v",
+      "start": [
+        1.55,
+        3.65
+      ],
+      "end": [
+        1.55,
+        5.575
+      ],
+      "thickness": 0.1
+    }
+  ],
+  "openings": [
+    {
+      "id": "win_1",
+      "type": "window",
+      "wall_id": "w_top",
+      "offset": 0.875,
+      "width": 2.0,
+      "height": 1.3,
+      "sill_height": 0.9
+    },
+    {
+      "id": "door_entrance",
+      "type": "hinged_door",
+      "wall_id": "w_bottom",
+      "offset": 1.825,
+      "width": 0.9,
+      "height": 2.05,
+      "hinge": "start",
+      "swing_side": "right",
+      "max_angle": 90,
+      "is_entrance": true
+    },
+    {
+      "id": "door_bath",
+      "type": "hinged_door",
+      "wall_id": "w_bath_v",
+      "offset": 0.55,
+      "width": 0.7,
+      "height": 2.0,
+      "hinge": "end",
+      "swing_side": "left",
+      "max_angle": 90,
+      "is_entrance": false
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room_main",
+      "name": "방",
+      "type": "main",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          3.6,
+          0
+        ],
+        [
+          3.6,
+          5.5
+        ],
+        [
+          1.6,
+          5.5
+        ],
+        [
+          1.6,
+          3.6
+        ],
+        [
+          0,
+          3.6
+        ]
+      ]
+    },
+    {
+      "id": "room_bath",
+      "name": "화장실",
+      "type": "bathroom",
+      "polygon": [
+        [
+          0,
+          3.7
+        ],
+        [
+          1.5,
+          3.7
+        ],
+        [
+          1.5,
+          5.5
+        ],
+        [
+          0,
+          5.5
+        ]
+      ]
+    }
+  ],
+  "furniture": [
+    {
+      "id": "sink",
+      "type": "kitchen_sink",
+      "label": "싱크대(옵션)",
+      "room_id": "room_main",
+      "center": [
+        3.3,
+        4.4
+      ],
+      "yaw": 90,
+      "size": {
+        "w": 1.5,
+        "d": 0.6,
+        "h": 0.87
+      },
+      "mirrored": false,
+      "fixed": true,
+      "locked": true,
+      "clearances": [
+        {
+          "id": "access",
+          "kind": "access",
+          "label": "앞 공간",
+          "side": "front",
+          "span": [
+            0,
+            1
+          ],
+          "depth": 0.6,
+          "required": false
+        }
+      ],
+      "source": "manual"
+    },
+    {
+      "id": "toilet",
+      "type": "toilet",
+      "label": "변기(옵션)",
+      "room_id": "room_bath",
+      "center": [
+        0.35,
+        5.1
+      ],
+      "yaw": 270,
+      "size": {
+        "w": 0.4,
+        "d": 0.7,
+        "h": 0.75
+      },
+      "mirrored": false,
+      "fixed": true,
+      "locked": true,
+      "clearances": [],
+      "source": "manual"
+    },
+    {
+      "id": "bed",
+      "type": "bed_super_single",
+      "label": "슈퍼싱글 침대",
+      "room_id": "room_main",
+      "center": [
+        0.55,
+        1.0
+      ],
+      "yaw": 0,
+      "size": {
+        "w": 1.1,
+        "d": 2.0,
+        "h": 0.45
+      },
+      "mirrored": false,
+      "fixed": false,
+      "locked": false,
+      "clearances": [],
+      "source": "manual"
+    },
+    {
+      "id": "desk",
+      "type": "desk_chair",
+      "label": "책상+의자",
+      "room_id": "room_main",
+      "center": [
+        3.3,
+        0.7
+      ],
+      "yaw": 90,
+      "size": {
+        "w": 1.2,
+        "d": 0.6,
+        "h": 0.73
+      },
+      "mirrored": false,
+      "fixed": false,
+      "locked": false,
+      "clearances": [
+        {
+          "id": "chair",
+          "kind": "pull",
+          "label": "의자 빼기",
+          "side": "front",
+          "span": [
+            0.28,
+            0.72
+          ],
+          "depth": 0.6,
+          "required": true
+        }
+      ],
+      "source": "manual"
+    },
+    {
+      "id": "wardrobe",
+      "type": "wardrobe_2door",
+      "label": "2도어 옷장",
+      "room_id": "room_main",
+      "center": [
+        0.4,
+        3.3
+      ],
+      "yaw": 180,
+      "size": {
+        "w": 0.8,
+        "d": 0.6,
+        "h": 2.0
+      },
+      "mirrored": false,
+      "fixed": false,
+      "locked": false,
+      "clearances": [
+        {
+          "id": "door_l",
+          "kind": "swing",
+          "label": "왼쪽 문",
+          "side": "front",
+          "span": [
+            0,
+            0.5
+          ],
+          "hinge": "start",
+          "max_angle": 90,
+          "required": true
+        },
+        {
+          "id": "door_r",
+          "kind": "swing",
+          "label": "오른쪽 문",
+          "side": "front",
+          "span": [
+            0.5,
+            1
+          ],
+          "hinge": "end",
+          "max_angle": 90,
+          "required": true
+        }
+      ],
+      "source": "manual"
+    }
+  ],
+  "avatar": {
+    "height": 1.62,
+    "body_radius": 0.225
+  },
+  "settings": {
+    "grid_snap": 0.05,
+    "wall_snap": 0.15,
+    "analysis_cell": 0.025,
+    "warn_margin": 0.1
+  }
+}

@@ -1,0 +1,9 @@
+# torch는 GPU에 맞는 명령으로 먼저 설치한다: https://pytorch.org/get-started/locally/
+segmentation-models-pytorch>=0.5
+opencv-python-headless>=4.9
+numpy>=1.26
+shapely>=2.0
+jsonschema>=4.20
+pyyaml>=6
+kaggle>=1.6
+pytest>=8

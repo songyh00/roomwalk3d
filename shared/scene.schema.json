@@ -1,0 +1,590 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "roomwalk3d/scene.schema.json",
+  "title": "RoomWalk 3D Scene v1.2",
+  "description": "단위 m, 도(°). 평면 좌표: 원점=실내 좌상단, x=오른쪽, y=아래쪽. Three.js: (x, y) -> (x, 0, z=y). yaw는 위에서 봤을 때 시계 방향이며 yaw=0이면 가구 앞면이 +y를 향한다.",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "scale",
+    "ceiling_height",
+    "walls",
+    "openings",
+    "rooms",
+    "furniture",
+    "avatar",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.2"
+    },
+    "name": {
+      "type": "string"
+    },
+    "scale": {
+      "type": "object",
+      "required": [
+        "m_per_px",
+        "source",
+        "area_m2",
+        "reference"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "m_per_px": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "수작업 Scene이면 null"
+        },
+        "source": {
+          "enum": [
+            "area",
+            "reference",
+            "manual"
+          ]
+        },
+        "area_m2": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "사용자가 입력한 전용면적. 이동 가능 비율의 분모"
+        },
+        "reference": {
+          "description": "사용자가 입력한 실측 치수 1개(선택). 있으면 면적보다 우선한다.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "start_px",
+                "end_px",
+                "length_m"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start_px": {
+                  "$ref": "#/$defs/vec2"
+                },
+                "end_px": {
+                  "$ref": "#/$defs/vec2"
+                },
+                "length_m": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ceiling_height": {
+      "type": "object",
+      "required": [
+        "value",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 1.8,
+          "maximum": 6
+        },
+        "source": {
+          "enum": [
+            "default",
+            "user",
+            "photo"
+          ]
+        }
+      }
+    },
+    "walls": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/wall"
+      }
+    },
+    "openings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/opening"
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/room"
+      }
+    },
+    "furniture": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/furniture"
+      }
+    },
+    "avatar": {
+      "type": "object",
+      "required": [
+        "height",
+        "body_radius"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "type": "number",
+          "minimum": 1.2,
+          "maximum": 2.2
+        },
+        "body_radius": {
+          "type": "number",
+          "minimum": 0.15,
+          "maximum": 0.4,
+          "description": "어깨너비의 절반. 45cm -> 0.225"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "grid_snap",
+        "wall_snap",
+        "analysis_cell",
+        "warn_margin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "grid_snap": {
+          "enum": [
+            0.05,
+            0.1
+          ]
+        },
+        "wall_snap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "이 거리 안이면 벽에 밀착"
+        },
+        "analysis_cell": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.1
+        },
+        "warn_margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.3,
+          "description": "여유가 이보다 작으면 '주의'"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "vec2": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "AI 추출값에만 존재"
+    },
+    "wall": {
+      "type": "object",
+      "required": [
+        "id",
+        "start",
+        "end",
+        "thickness"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "start": {
+          "$ref": "#/$defs/vec2",
+          "description": "벽 중심선 시작점"
+        },
+        "end": {
+          "$ref": "#/$defs/vec2"
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.6
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "wall_id",
+        "offset",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "hinged_door",
+            "sliding_door",
+            "passage",
+            "window"
+          ]
+        },
+        "wall_id": {
+          "$ref": "#/$defs/id"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "벽 start에서 개구부 시작까지의 거리"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.3
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sill_height": {
+          "type": "number",
+          "minimum": 0,
+          "description": "창문 하단 높이"
+        },
+        "hinge": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "description": "경첩이 있는 쪽(벽 start 기준)"
+        },
+        "swing_side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "벽 start에서 end를 바라볼 때 문이 열리는 쪽"
+        },
+        "max_angle": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 180
+        },
+        "is_entrance": {
+          "type": "boolean"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hinged_door"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hinge",
+              "swing_side",
+              "max_angle"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "window"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sill_height"
+            ]
+          }
+        }
+      ]
+    },
+    "room": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "polygon"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "화면에 보이는 방 이름. 예: 안방, 거실, 작은방"
+        },
+        "type": {
+          "enum": [
+            "main",
+            "living",
+            "bedroom",
+            "bathroom",
+            "kitchen",
+            "entrance",
+            "balcony",
+            "other"
+          ]
+        },
+        "polygon": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/vec2"
+          },
+          "description": "벽 안쪽 면 기준"
+        }
+      }
+    },
+    "furniture": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "label",
+        "room_id",
+        "center",
+        "yaw",
+        "size",
+        "mirrored",
+        "fixed",
+        "locked",
+        "clearances",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "bed_single",
+            "bed_super_single",
+            "desk_chair",
+            "wardrobe_2door",
+            "fridge",
+            "washer_drum",
+            "hanger",
+            "kitchen_sink",
+            "toilet"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "room_id": {
+          "$ref": "#/$defs/id",
+          "description": "지정한 방. 자동 배치와 수리는 이 방의 폴리곤 안쪽 벽면에서만 자리를 찾는다"
+        },
+        "center": {
+          "$ref": "#/$defs/vec2"
+        },
+        "yaw": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "size": {
+          "$ref": "#/$defs/size"
+        },
+        "mirrored": {
+          "type": "boolean",
+          "description": "좌우 반전(냉장고 문 방향 등)"
+        },
+        "fixed": {
+          "type": "boolean",
+          "description": "true면 기존 옵션이라 이동 불가"
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "true면 자동 배치·수리가 옮기지 않는다. 사용자가 직접 옮기는 것은 가능"
+        },
+        "clearances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/clearance"
+          }
+        },
+        "source": {
+          "enum": [
+            "user",
+            "manual",
+            "ai"
+          ]
+        }
+      }
+    },
+    "size": {
+      "type": "object",
+      "required": [
+        "w",
+        "d",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "w": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 3
+        },
+        "d": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 3
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2.6
+        }
+      },
+      "description": "단위 m. 화면에서는 cm로 입력받는다"
+    },
+    "clearance": {
+      "description": "가구 사용에 필요한 빈 공간. span은 해당 면을 0~1로 정규화해 크기를 바꿔도 유효하다.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "side",
+        "span",
+        "required"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "swing",
+            "pull",
+            "access"
+          ],
+          "description": "swing=여닫이 문, pull=의자·서랍 빼기, access=앞에 설 공간"
+        },
+        "label": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right"
+          ]
+        },
+        "span": {
+          "$ref": "#/$defs/vec2"
+        },
+        "hinge": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "description": "swing 전용. span의 어느 끝이 경첩인지"
+        },
+        "max_angle": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 180,
+          "description": "swing 전용. 반경은 span 실제 길이"
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "pull, access 전용(m)"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "true면 침범 시 '불가', false면 '주의'"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "swing"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hinge",
+              "max_angle"
+            ],
+            "properties": {
+              "side": {
+                "enum": [
+                  "front",
+                  "back"
+                ]
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "depth"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
