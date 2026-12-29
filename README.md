@@ -105,14 +105,15 @@ Open `http://localhost:5173`.
 
 ### 2. Enable Floor Plan Upload
 
-Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root:
+Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root. The second command downloads the [model weights](https://github.com/songyh00/roomwalk3d/releases/tag/v0.1.0) (110 MB):
 
 ```bash
 pip install -r backend/requirements.txt
+curl -L --create-dirs -o training/runs/exp_a/best.pt https://github.com/songyh00/roomwalk3d/releases/download/v0.1.0/best.pt
 python -m uvicorn backend.app.main:app --port 8000
 ```
 
-Model weights are not included. Train them with the steps below, or set `ROOMWALK_CKPT` to an existing checkpoint.
+To use a different checkpoint, set `ROOMWALK_CKPT` to its path.
 
 ### 3. Train the Model (Optional)
 
@@ -138,4 +139,4 @@ Tests that need the trained model or the original dataset are skipped when those
 
 ## License
 
-CubiCasa5K is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Weights trained on it are treated as non-commercial.
+CubiCasa5K is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The released weights were trained on it from an ImageNet-pretrained [SegFormer](https://github.com/NVlabs/SegFormer) encoder, and are provided for non-commercial use only.
