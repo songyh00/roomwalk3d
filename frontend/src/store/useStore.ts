@@ -18,8 +18,7 @@ export type ViewMode = "orbit" | "third" | "first";
 export const VIEWS: { view: ViewMode; label: string }[] = [{ view: "orbit", label: "조감도" }, { view: "third", label: "3인칭" }, { view: "first", label: "1인칭" }];
 
 /** 매 프레임 바뀌는 값은 React 상태 밖에 둔다 */
-// heading은 보는 방향(카메라), facing은 몸이 향한 방향
-export const avatar = { pos: [0, 0] as Vec2, heading: 0, facing: 0, pitch: 0, moving: false };
+export const avatar = { pos: [0, 0] as Vec2, heading: 0, pitch: 0, moving: false };
 
 /** 들고 있는 블록. original이 있으면 기존 가구를 옮기는 중 */
 export interface Carried { item: Furniture; original: Furniture | null; valid: boolean; grab: Vec2 }
@@ -101,7 +100,7 @@ const newId = (scene: Scene, type: string) => {
   while (scene.furniture.some((f) => f.id === `${type}_${n}`)) n++;
   return `${type}_${n}`;
 };
-const resetAvatar = (scene: Scene) => { avatar.pos = entrancePoint(scene); avatar.heading = avatar.facing = 0; avatar.pitch = 0; };
+const resetAvatar = (scene: Scene) => { avatar.pos = entrancePoint(scene); avatar.heading = 0; avatar.pitch = 0; };
 
 export const useStore = create<State>()((set, get) => {
   /** 추천안을 보는 중에는 편집을 막는다 */
