@@ -97,6 +97,14 @@ export function Interaction() {
       if (p.dragging) { if (s.carried && !s.drop()) s.cancel(); } // 놓을 수 없는 자리면 원위치
       else if (Math.hypot(e.clientX - p.x, e.clientY - p.y) <= DRAG_PX) s.select(p.id);
     };
+    // 조감도에서는 마우스가 보여야 한다. 잠금은 늦게 걸리기도 하므로 시점이 바뀔 때와 잠길 때 모두 확인한다
+    const release = () => {
+      if (useStore.getState().view !== "orbit") return;
+      if (press.current?.look) press.current = null;
+      if (document.pointerLockElement === el) document.exitPointerLock();
+    };
+    const unsubscribe = useStore.subscribe((s, was) => { if (s.view !== was.view) release(); });
+    document.addEventListener("pointerlockchange", release);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
@@ -104,6 +112,8 @@ export function Interaction() {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);
+      document.removeEventListener("pointerlockchange", release);
+      unsubscribe();
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
   }, [gl, camera]);
