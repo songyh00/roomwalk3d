@@ -222,8 +222,9 @@ describe("최적화", () => {
 
 describe("걷는 쪽으로 돌기", () => {
   it("가까운 쪽으로 돌아 목표에서 멈춘다", () => {
-    expect(turnToward(3, -3, 0.016)).toBeGreaterThan(3); // 180도를 넘어가는 쪽이 가깝다
-    let a = 0; for (let i = 0; i < 120; i++) a = turnToward(a, Math.PI / 2, 1 / 60);
+    expect(turnToward(3, -3, 0.016, 9)).toBeGreaterThan(3); // 180도를 넘어가는 쪽이 가깝다
+    let a = 0; for (let i = 0; i < 120; i++) a = turnToward(a, Math.PI / 2, 1 / 60, 9);
     expect(a).toBeCloseTo(Math.PI / 2, 3);
+    expect(turnToward(0, 2, 0.1, 9, 1)).toBeCloseTo(0.1); // 최고 속도를 넘지 않는다
   });
 });

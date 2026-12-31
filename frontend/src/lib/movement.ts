@@ -50,8 +50,8 @@ export function chaseDistance(polys: Vec2[][], from: Vec2, dir: Vec2, max: numbe
   return max;
 }
 
-/** 각도 from을 가까운 쪽으로 돌려 to에 부드럽게 다가간다(rad). */
-export function turnToward(from: number, to: number, dt: number, rate = 9): number {
+/** 각도 from을 가까운 쪽으로 돌려 to에 부드럽게 다가간다(rad). max는 초당 최대 회전각 */
+export function turnToward(from: number, to: number, dt: number, rate: number, max = Infinity): number {
   const gap = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  return from + gap * (1 - Math.exp(-rate * dt));
+  return from + Math.sign(gap) * Math.min(Math.abs(gap) * (1 - Math.exp(-rate * dt)), max * dt);
 }
