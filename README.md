@@ -6,7 +6,7 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 
 **[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (1 min)](https://songyh00.github.io/roomwalk3d/demo.mp4)
 
-![Uploading a floor plan, choosing the entrance, placing furniture, and applying a suggested layout](docs/images/demo-upload.webp)
+![RoomWalk 3D on a laptop, showing a furnished 3D room next to its floor plan](docs/images/hero.webp)
 
 ---
 
@@ -22,6 +22,12 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 
 ## Demo
 
+### Floor Plan to 3D
+
+![Uploading a floor plan, choosing the entrance, placing furniture, and applying a suggested layout](docs/images/demo-upload.webp)
+
+### Layout & Walk-Through
+
 <table align="center">
   <tr>
     <th>Fix a Blocked Layout</th>
@@ -33,7 +39,9 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
   </tr>
 </table>
 
-In the first demo, a desk blocks the way to the bedroom. Moving only two items raises the walkable area from 59% to 79%.
+In the layout demo, a desk blocks the way to the bedroom. Moving only two items raises the walkable area from 59% to 79%.
+
+### Screens
 
 | Upload a Floor Plan | Review the Result | Set the Entrance |
 | --- | --- | --- |
