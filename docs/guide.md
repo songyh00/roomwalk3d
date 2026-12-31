@@ -146,10 +146,10 @@ curl -F "file=@plan.png" -F area_m2=19.8 http://localhost:8000/api/floorplan
 - 응답: `{"scene": Scene v1.2, "warnings": ["사용자에게 보여 줄 문장", ...], "report": {...}}`. 스키마가 다른 키를 허용하지 않으므로 경고는 `scene` 밖에 있다. `scene`만 `loadScene()`에 넘긴다.
 - 오류: 413 너무 큼, 415 그림 아님, 422 입력 오류나 방을 찾지 못함, 503 모델 없음. 이유는 `detail`에 있다.
 - `GET /api/health`: 모델 준비 여부와 `cuda`/`cpu`.
-- `ROOMWALK_CKPT`: 체크포인트 경로. 기본값은 `training/runs/exp_b/best.pt`, 없으면 공개 가중치 `training/runs/exp_a/best.pt`. 상대 경로는 프로젝트 루트 기준.
+- `ROOMWALK_CKPT`: 체크포인트 경로. 기본값은 `training/runs/exp_b/best.pt`, 없으면 `training/runs/exp_a/best.pt`. 가중치는 공개하지 않으므로 직접 학습해야 한다. 상대 경로는 프로젝트 루트 기준.
 - 모델은 서버를 켤 때 한 번 올린다. GPU가 없거나 메모리가 부족하면 CPU로 돌린다.
 - 가구 최적화는 서버가 아니라 브라우저(`lib/optimizer.ts`)가 한다. `backend/tests/test_api.py`가 API 결과를 그 엔진에 넣어 확인한다(`frontend`에서 `npm install` 필요).
 
 벡터화의 한계: 수평·수직 벽만 지원한다. 문이 열리는 방향, 방 이름, 창 높이는 추정값이다. 가구와 설비는 만들지 않는다.
 CubiCasa5K는 CC BY-NC 4.0(비상업)이며, 학습된 가중치도 같은 조건으로 다룬다.
-AI Hub 데이터는 한국지능정보사회진흥원(NIA)의 사업 결과다. 데이터와 그것으로 학습한 가중치는 저장소에 넣지 않는다.
+AI Hub 데이터는 한국지능정보사회진흥원(NIA)의 사업 결과다. 데이터와 학습한 가중치는 저장소에 넣지 않는다.

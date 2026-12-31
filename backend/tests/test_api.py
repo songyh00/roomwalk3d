@@ -233,13 +233,13 @@ def test_checkpoint_path(monkeypatch, tmp_path):
     assert segmenter.checkpoint_path() == tmp_path / "b.pt"
 
 
-def test_default_checkpoint_falls_back_to_public_weights(monkeypatch, tmp_path):
-    """새 모델이 있으면 그것을, 공개 가중치만 받은 사람은 공개 가중치를 쓴다"""
+def test_default_checkpoint_falls_back_to_base_model(monkeypatch, tmp_path):
+    """추가 학습한 모델이 있으면 그것을, 없으면 기본 모델을 쓴다"""
     monkeypatch.delenv(segmenter.CKPT_ENV, raising=False)
     monkeypatch.setattr(segmenter, "ROOT", tmp_path)
-    best, public = (tmp_path / c for c in segmenter.DEFAULT_CKPTS)
-    assert segmenter.checkpoint_path() == public
-    for p in (public, best):
+    best, base = (tmp_path / c for c in segmenter.DEFAULT_CKPTS)
+    assert segmenter.checkpoint_path() == base
+    for p in (base, best):
         p.parent.mkdir(parents=True)
         p.touch()
         assert segmenter.checkpoint_path() == p

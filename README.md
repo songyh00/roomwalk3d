@@ -145,19 +145,21 @@ Open `http://localhost:5173`.
 
 ### 2. Enable Floor Plan Upload
 
-Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root. The second command downloads the [base model weights](https://github.com/songyh00/roomwalk3d/releases/tag/v0.1.0) (110 MB):
+Trained weights are not published, so [train the model](#3-train-the-model) first. Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root:
 
 ```bash
 pip install -r backend/requirements.txt
-curl -L --create-dirs -o training/runs/exp_a/best.pt https://github.com/songyh00/roomwalk3d/releases/download/v0.1.0/best.pt
 python -m uvicorn backend.app.main:app --port 8000
 ```
 
-The fine-tuned weights are not published because of the AI Hub data terms. The server uses `training/runs/exp_b/best.pt` when it exists and the base model otherwise. To use a different checkpoint, set `ROOMWALK_CKPT` to its path.
+The server uses the fine-tuned model (`training/runs/exp_b/best.pt`) when it exists and the base model (`training/runs/exp_a/best.pt`) otherwise. Without a trained model, leave the server off and open the pre-analyzed example from the upload dialog. To use a different checkpoint, set `ROOMWALK_CKPT` to its path.
 
-### 3. Train the Model (Optional)
+### 3. Train the Model
+
+This trains the base model on CubiCasa5K. An NVIDIA GPU is recommended.
 
 ```bash
+pip install -r training/requirements.txt
 kaggle datasets download -d davidofearth/cubicasa5k -p training/datasets/raw/cubicasa5k --unzip
 python -m training.prepare_cubicasa --raw training/datasets/raw/cubicasa5k
 python -m training.train --config training/configs/exp_a.yaml
@@ -188,6 +190,6 @@ Tests that need the trained model or the original dataset are skipped when those
 
 ## Data & License
 
-CubiCasa5K is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The released weights were trained on it from an ImageNet-pretrained [SegFormer](https://github.com/NVlabs/SegFormer) encoder, and are provided for non-commercial use only.
+CubiCasa5K is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The models were trained on it from an ImageNet-pretrained [SegFormer](https://github.com/NVlabs/SegFormer) encoder, so weights you train this way are for non-commercial use only.
 
-This project used the "건축 도면 데이터" (architectural drawing) dataset, built with support from the Ministry of Science and ICT and the National Information Society Agency (NIA) of Korea and provided through [AI Hub](https://www.aihub.or.kr). Neither the dataset nor weights trained on it are included in this repository.
+This project used the "건축 도면 데이터" (architectural drawing) dataset, built with support from the Ministry of Science and ICT and the National Information Society Agency (NIA) of Korea and provided through [AI Hub](https://www.aihub.or.kr). Neither the dataset nor any trained weights are included in this repository.

@@ -14,7 +14,7 @@ from training.model import load_checkpoint
 
 ROOT = Path(__file__).resolve().parents[2]
 CKPT_ENV = "ROOMWALK_CKPT"
-DEFAULT_CKPTS = ("training/runs/exp_b/best.pt", "training/runs/exp_a/best.pt")  # 앞에서부터 있는 것을 쓴다. exp_a가 공개 가중치
+DEFAULT_CKPTS = ("training/runs/exp_b/best.pt", "training/runs/exp_a/best.pt")  # 앞에서부터 있는 것을 쓴다. exp_b는 한국 도면까지, exp_a는 CubiCasa5K만 학습
 log = logging.getLogger("uvicorn.error")
 
 
