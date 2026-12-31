@@ -127,7 +127,7 @@ function Toolbar() {
   };
   return (
     <header className="toolbar">
-      <h1>RoomWalk 3D <span>{scene.name}</span></h1>
+      <h1>RoomWalk 3D <span title={scene.name}>{scene.name}</span></h1>
       <div className="seg">
         {VIEWS.map((v) => <button key={v.view} aria-pressed={view === v.view} onClick={click(() => setView(v.view))}>{v.label}</button>)}
       </div>

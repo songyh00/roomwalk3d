@@ -14,6 +14,7 @@ kbd { font: 600 11px ui-monospace, Consolas, monospace; opacity: .65; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #fff; border-bottom: 1px solid var(--line); pointer-events: auto; }
 .toolbar h1 { font-size: 16px; margin: 0 8px 0 0; }
 .toolbar h1 span { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
+@media (max-width: 1500px) { .toolbar h1 span { display: inline-block; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } } /* 이름이 길어도 버튼이 한 줄에 들어가게 */
 .work { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* 툴바가 몇 줄이든 패널은 그 아래에서 시작한다 */
 .spacer { flex: 1; }
 .seg { display: flex; align-items: center; gap: 4px; }

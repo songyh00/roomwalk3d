@@ -4,7 +4,7 @@ A web app that turns a floor plan image into a walkable 3D room for testing furn
 
 RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds them at real scale, and shows how much of the floor you can still walk on once the furniture is in.
 
-**[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (80 sec)](https://songyh00.github.io/roomwalk3d/demo.mp4)
+**[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (98 sec)](https://songyh00.github.io/roomwalk3d/demo.mp4)
 
 ![RoomWalk 3D on a laptop, showing a furnished 3D room next to its floor plan](docs/images/hero.webp)
 
