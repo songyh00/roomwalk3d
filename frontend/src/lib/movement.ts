@@ -38,3 +38,14 @@ export function moveAvatar(scene: Scene, polys: Vec2[][], from: Vec2, delta: Vec
   // 끼었을 때: 원래 자리가 멀쩡하면 멈추고, 가구가 아바타 위에 놓인 경우면 현관으로 보낸다
   return hits(from, r, polys) ? entrancePoint(scene) : from;
 }
+
+/** 3인칭 카메라의 시야를 막는 것: 벽 전체(열린 문 자리는 통과)와 눈높이쯤 오는 가구 */
+export const sightPolys = (scene: Scene): Vec2[][] =>
+  [...solidWallPolys(scene).map((w) => w.poly), ...scene.furniture.filter((f) => f.size.h > 1.2).map((f) => furniturePoly(f))];
+
+/** from에서 dir(단위 벡터) 쪽으로 카메라가 물러날 수 있는 거리. 벽과 margin만큼 떨어진다. */
+export function chaseDistance(polys: Vec2[][], from: Vec2, dir: Vec2, max: number, margin = 0.12): number {
+  const step = 0.04;
+  for (let d = step; d <= max; d += step) if (hits([from[0] + dir[0] * d, from[1] + dir[1] * d], margin, polys)) return d - step;
+  return max;
+}

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { PRESETS, useStore } from "../store/useStore";
+import { PRESETS, useStore, VIEWS } from "../store/useStore";
 
 /** 누르고 있는 키. e.key가 아니라 e.code를 써서 한글 입력 상태에서도 동작한다. */
 export const keys = new Set<string>();
@@ -11,7 +11,7 @@ export function useKeyboard() {
       const t = e.target as HTMLElement;
       if (t instanceof HTMLInputElement && t.type !== "range" && t.type !== "file") return;
       if (t instanceof HTMLSelectElement) return;
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); useStore.getState().undoApply(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); const s = useStore.getState(); if (s.undoFurniture) s.undoApply(); else s.undoPlan(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       keys.add(e.code);
       if (e.repeat) return;
@@ -23,7 +23,7 @@ export function useKeyboard() {
       else if (e.code === "KeyX" || e.code === "Delete" || e.code === "Backspace") s.remove();
       else if (e.code === "Escape" && s.preview) s.closeProposals();
       else if (e.code === "Escape") { s.cancel(); useStore.getState().select(null); }
-      else if (e.code === "KeyV") s.setView(s.view === "orbit" ? "first" : "orbit");
+      else if (e.code === "KeyV") s.setView(VIEWS[(VIEWS.findIndex((v) => v.view === s.view) + 1) % VIEWS.length].view);
       else if (e.code === "KeyL") s.toggle("wideLens");
       else if (e.code === "KeyH") s.toggle("showHeatmap");
       else if (e.code === "KeyG") s.toggleGrid();

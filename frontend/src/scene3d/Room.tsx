@@ -8,7 +8,7 @@ import { flatGeometry, rad } from "./coords";
 
 const FLOOR: Record<string, string> = { bathroom: "#c3ced3", entrance: "#b9b5ad", balcony: "#c9ccc6" };
 
-/** 조감도에서는 카메라를 가리는 바깥벽을 낮추고, 1인칭에서는 원래 높이로 보여준다 */
+/** 조감도에서는 카메라를 가리는 바깥벽을 낮추고, 1인칭과 3인칭에서는 원래 높이로 보여준다 */
 function WallMesh({ scene, wall }: { scene: Scene; wall: Wall }) {
   const ref = useRef<THREE.Group>(null);
   const { u, left, length } = wallFrame(wall);
@@ -108,7 +108,7 @@ export function Room({ scene }: { scene: Scene }) {
         </mesh>
       ))}
       {scene.walls.map((w) => <WallMesh key={w.id} scene={scene} wall={w} />)}
-      {view === "first" && (
+      {view !== "orbit" && (
         <mesh position={[(b.minX + b.maxX) / 2, scene.ceiling_height.value, (b.minY + b.maxY) / 2]} rotation={[Math.PI / 2, 0, 0]}>
           <planeGeometry args={[b.maxX - b.minX, b.maxY - b.minY]} />
           <meshStandardMaterial color="#fbfaf7" emissive="#fbfaf7" emissiveIntensity={0.25} />

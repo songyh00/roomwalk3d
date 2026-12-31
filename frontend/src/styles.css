@@ -87,3 +87,14 @@ button:disabled { opacity: .5; cursor: default; }
 .entrance .gap, .entrance circle { fill: var(--ok); } .entrance circle { stroke: #fff; } .door.entrance:hover circle { fill: var(--ok); } .entrance text { fill: #fff; }
 .legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); } .legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: #e2674a; }
 .legend .entrance::before { background: var(--ok); } .legend .glass::before { background: #3b8fe0; }
+.toast.info { background: var(--ink); }
+.plan.editing { width: min(560px, calc(100vw - 336px)); } .with-plan.editing footer { padding-right: min(588px, calc(100vw - 308px)); }
+.tabs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .tools { display: flex; flex-wrap: wrap; gap: 5px; } .tools button { padding: 6px 10px; font-size: 12px; } .tools .undo { margin-left: auto; }
+.pickable { cursor: pointer; outline: none; } .room-fill.pickable:hover, .room-fill.pickable:focus-visible { fill: rgb(18 128 92 / .3); } .wall.pickable:hover, .wall.pickable:focus-visible { fill: #52697a; }
+.window.pickable:hover, .gap.pickable:hover { opacity: .75; } .window.pickable:focus-visible, .gap.pickable:focus-visible { stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.room-fill.chosen { fill: rgb(255 176 32 / .5); } .chosen-mark { fill: rgb(255 176 32 / .75); stroke: #b86e00; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.way-in { fill: var(--ok); } .draft { fill: rgb(18 128 92 / .8); pointer-events: none; } .drawing svg { cursor: crosshair !important; touch-action: none; }
+.sheet .name { text-anchor: middle; dominant-baseline: central; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; pointer-events: none; user-select: none; }
+.fix { display: grid; gap: 8px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f5f8f9; } .fix strong { font-size: 13px; } .fix .row { margin: 0; flex-wrap: wrap; } .fix .cm { margin: 0; }
+.fix label.line { display: grid; grid-template-columns: 34px 1fr; gap: 6px; align-items: center; } .fix select, .fix .line input { font: inherit; min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; pointer-events: auto; }
+.danger { color: var(--bad); } .danger:hover { border-color: var(--bad); }

@@ -3,13 +3,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { bounds, eyeHeight, verticalFov } from "../lib/geometry";
-import { moveAvatar, obstaclePolys } from "../lib/movement";
+import { chaseDistance, moveAvatar, obstaclePolys, sightPolys } from "../lib/movement";
 import type { Vec2 } from "../lib/types";
 import { avatar, useStore } from "../store/useStore";
 import { keys } from "../ui/useKeyboard";
 
 const WALK = 1.3, RUN = 2.4; // m/s
-export const HUMAN_FOV = 65, LISTING_FOV = 95; // 수평 화각
+export const HUMAN_FOV = 65, LISTING_FOV = 95, CHASE_FOV = 80; // 수평 화각
+const CHASE = 2.3, SHOULDER = 0.38; // 3인칭 카메라가 캐릭터 뒤로 떨어진 거리와 어깨 옆으로 비킨 거리(m)
 
 export function Player() {
   const scene = useStore((s) => s.scene), view = useStore((s) => s.view), wide = useStore((s) => s.wideLens);
@@ -18,13 +19,14 @@ export function Player() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const aspect = useThree((s) => s.size.width / s.size.height);
   const body = useRef<THREE.Group>(null);
-  const polys = useMemo(() => obstaclePolys(scene), [scene]);
+  const polys = useMemo(() => obstaclePolys(scene), [scene]), sight = useMemo(() => sightPolys(scene), [scene]);
+  const chase = useRef(CHASE);
   const b = bounds(scene), cx = (b.minX + b.maxX) / 2, cz = (b.minY + b.maxY) / 2;
   const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
 
   useEffect(() => {
-    camera.fov = view === "first" ? verticalFov(wide ? LISTING_FOV : HUMAN_FOV, aspect) : 38;
-    camera.near = view === "first" ? 0.05 : 0.5; // 조감도에서 깊이 정밀도를 확보
+    camera.fov = view === "orbit" ? 38 : verticalFov(view === "third" ? CHASE_FOV : wide ? LISTING_FOV : HUMAN_FOV, aspect);
+    camera.near = view === "orbit" ? 0.5 : 0.05; // 조감도에서 깊이 정밀도를 확보
     camera.updateProjectionMatrix();
   }, [camera, view, wide, aspect]);
 
@@ -53,7 +55,21 @@ export function Player() {
       camera.position.set(avatar.pos[0], eyeHeight(scene.avatar.height), avatar.pos[1]);
       camera.rotation.set(avatar.pitch, avatar.heading, 0);
     }
+    let hidden = view === "first";
+    if (view === "third") {
+      // 어깨 뒤에서 따라가되, 벽이나 큰 가구가 사이에 끼면 그 앞까지 당긴다. 당길 때는 바로, 물러날 때는 천천히
+      const sin = Math.sin(avatar.heading), cos = Math.cos(avatar.heading), pitch = Math.max(-1.1, Math.min(0.5, avatar.pitch - 0.2));
+      const side = chaseDistance(sight, avatar.pos, [cos, -sin], SHOULDER), pivot: Vec2 = [avatar.pos[0] + cos * side, avatar.pos[1] - sin * side];
+      const flat = Math.cos(pitch), free = chaseDistance(sight, pivot, [sin, cos], CHASE * flat) / flat;
+      chase.current = free < chase.current ? free : THREE.MathUtils.damp(chase.current, free, 4, step);
+      const y = eyeHeight(scene.avatar.height) + 0.08 - Math.sin(pitch) * chase.current;
+      camera.rotation.order = "YXZ";
+      camera.position.set(pivot[0] + sin * flat * chase.current, Math.max(0.25, Math.min(scene.ceiling_height.value - 0.12, y)), pivot[1] + cos * flat * chase.current);
+      camera.rotation.set(pitch, avatar.heading, 0);
+      hidden = chase.current < 0.55; // 너무 가까우면 뒤통수가 화면을 가린다
+    }
     if (body.current) {
+      body.current.visible = !hidden;
       body.current.position.set(avatar.pos[0], 0, avatar.pos[1]);
       body.current.rotation.y = avatar.heading;
     }
@@ -69,16 +85,44 @@ export function Player() {
           mouseButtons={{ LEFT: (grabbing ? null : THREE.MOUSE.ROTATE) as THREE.MOUSE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }}
         />
       )}
-      <group ref={body} visible={view === "orbit"}>
+      <group ref={body}>
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[R - 0.025, R, 40]} />
           <meshBasicMaterial color="#1d2b36" />
         </mesh>
-        <mesh position={[0, h * 0.24, 0]} castShadow><cylinderGeometry args={[0.1, 0.08, h * 0.48, 16]} /><meshStandardMaterial color="#2f4150" /></mesh>
-        <mesh position={[0, h * 0.66, 0]} scale={[1, 1, 0.6]} castShadow><cylinderGeometry args={[R * 0.95, R * 0.7, h * 0.36, 20]} /><meshStandardMaterial color="#e2674a" /></mesh>
-        <mesh position={[0, h - h * 0.068, 0]} castShadow><sphereGeometry args={[h * 0.068, 20, 16]} /><meshStandardMaterial color="#f0c9a6" /></mesh>
-        <mesh position={[0, h - h * 0.068, -h * 0.068]}><sphereGeometry args={[0.018, 8, 8]} /><meshStandardMaterial color="#1d2b36" /></mesh>
+        <Figure h={h} R={R} />
       </group>
+    </>
+  );
+}
+
+/** 어깨너비가 충돌 판정과 같은(2R) 사람 모양. 걸으면 팔다리를 흔든다. 앞은 -z */
+function Figure({ h, R }: { h: number; R: number }) {
+  const limbs = useRef<(THREE.Group | null)[]>([]), phase = useRef(0), swing = useRef(0);
+  useFrame((_, dt) => {
+    const step = Math.min(dt, 0.05);
+    phase.current += step * (keys.has("ShiftLeft") ? 13 : 8.5);
+    swing.current = THREE.MathUtils.damp(swing.current, avatar.moving ? 0.55 : 0, 10, step);
+    limbs.current.forEach((g, i) => { if (g) g.rotation.x = Math.sin(phase.current) * swing.current * (i % 3 === 0 ? 1 : -1); }); // 왼다리·오른팔이 함께 나간다
+  });
+  const leg = h * 0.47, arm = h * 0.33, shoulder = h * 0.8, thin = R * 0.2;
+  const limb = (i: number, at: [number, number, number], length: number, r: number, color: string, tip: string, foot: boolean) => (
+    <group ref={(g) => { limbs.current[i] = g; }} position={at}>
+      <mesh position={[0, -length / 2, 0]} castShadow><capsuleGeometry args={[r, length - 2 * r, 6, 12]} /><meshStandardMaterial color={color} roughness={0.85} /></mesh>
+      {foot ? <mesh position={[0, -length + 0.035, -0.04]} castShadow><boxGeometry args={[r * 1.9, 0.07, 0.23]} /><meshStandardMaterial color={tip} /></mesh>
+        : <mesh position={[0, -length, 0]} castShadow><sphereGeometry args={[r * 1.05, 12, 10]} /><meshStandardMaterial color={tip} /></mesh>}
+    </group>
+  );
+  return (
+    <>
+      {limb(0, [-R * 0.36, leg, 0], leg, R * 0.27, "#2f4150", "#f3f1ec", true)}
+      {limb(1, [R * 0.36, leg, 0], leg, R * 0.27, "#2f4150", "#f3f1ec", true)}
+      {limb(2, [-R + thin, shoulder, 0], arm, thin, "#d65a3d", "#f0c9a6", false)}
+      {limb(3, [R - thin, shoulder, 0], arm, thin, "#d65a3d", "#f0c9a6", false)}
+      <mesh position={[0, h * 0.645, 0]} scale={[1, 1, 0.62]} castShadow><capsuleGeometry args={[R * 0.64, h * 0.35 - R * 1.0, 8, 20]} /><meshStandardMaterial color="#e2674a" roughness={0.85} /></mesh>
+      <mesh position={[0, h * 0.85, 0]} castShadow><cylinderGeometry args={[h * 0.028, h * 0.032, h * 0.06, 12]} /><meshStandardMaterial color="#f0c9a6" /></mesh>
+      <mesh position={[0, h * 0.93, 0]} scale={[0.86, 1, 0.94]} castShadow><sphereGeometry args={[h * 0.068, 24, 18]} /><meshStandardMaterial color="#f0c9a6" /></mesh>
+      <mesh position={[0, h * 0.94, h * 0.012]} rotation={[0.45, 0, 0]} scale={[0.93, 0.9, 0.98]} castShadow><sphereGeometry args={[h * 0.073, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56]} /><meshStandardMaterial color="#33261f" roughness={0.9} /></mesh>
     </>
   );
 }

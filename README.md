@@ -4,7 +4,7 @@ A web app that turns a floor plan image into a walkable 3D room for testing furn
 
 RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds them at real scale, and shows how much of the floor you can still walk on once the furniture is in.
 
-**[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (1 min)](https://songyh00.github.io/roomwalk3d/demo.mp4)
+**[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (80 sec)](https://songyh00.github.io/roomwalk3d/demo.mp4)
 
 ![RoomWalk 3D on a laptop, showing a furnished 3D room next to its floor plan](docs/images/hero.webp)
 
@@ -13,10 +13,10 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 ## Overview & Key Features
 
 - **Floor Plan to 3D**: Upload an image with its floor area or measured size. A segmentation model finds the structure, and a vectorizer converts it into walls, openings, and rooms in meters.
-- **2D Correction**: Compare the result with the original image, review warnings, and click the real entrance to reset where walking paths start.
+- **2D Correction**: Compare the result with the original image, set the real entrance, and fix recognition errors: exclude shared spaces, draw or remove walls, add missing rooms, and edit doors and windows, with undo.
 - **Live Walkability Map**: See the reachable floor area, the narrowest passage, and door or furniture conflicts update as items move.
 - **Layout Optimizer**: Fix a blocked layout by moving as few items as possible, or generate up to three full arrangements. It runs in the browser in a Web Worker.
-- **Walk-Through View**: Explore from above or in first person, with an adjustable avatar height and a choice of human or wide-angle lens.
+- **Three Views**: Arrange furniture from above, follow your character in third person, or look through its eyes in first person, with an adjustable height and a choice of human or wide-angle lens.
 
 ---
 
@@ -26,16 +26,22 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 
 ![Uploading a floor plan, choosing the entrance, placing furniture, and applying a suggested layout](docs/images/demo-upload.webp)
 
-### Layout & Walk-Through
+### Editing, Layout & Walk-Through
 
 <table align="center">
   <tr>
+    <th>Correct the Structure</th>
     <th>Fix a Blocked Layout</th>
-    <th>Walk Through in First Person</th>
   </tr>
   <tr>
+    <td align="center"><img src="docs/images/demo-edit.webp" alt="Drawing a wall to split a room, adding a door, naming the room, and undoing a removed wall" width="440"></td>
     <td align="center"><img src="docs/images/demo-repair.webp" alt="Moving two items to reopen the path to the bedroom, compared with the original layout" width="440"></td>
-    <td align="center"><img src="docs/images/demo-walk.webp" alt="Walking from the entrance to the bedroom, then comparing the human and wide-angle lenses" width="440"></td>
+  </tr>
+  <tr>
+    <th colspan="2">Walk Through in Third and First Person</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/demo-walk.webp" alt="Following the character from the entrance to the bedroom, then switching to first person and a wide-angle lens" width="720"></td>
   </tr>
 </table>
 
@@ -43,9 +49,9 @@ In the layout demo, a desk blocks the way to the bedroom. Moving only two items 
 
 ### Screens
 
-| Upload a Floor Plan | Review the Result | Set the Entrance |
+| Review the Result | Correct the Structure | Third-Person View |
 | --- | --- | --- |
-| ![Upload dialog with a floor plan and its area](docs/images/upload.webp) | ![Generated 3D room with warnings and the 2D overlay](docs/images/result.webp) | ![Walking path restarted from the selected entrance](docs/images/entrance.webp) |
+| ![Generated 3D room with warnings and the 2D overlay](docs/images/result.webp) | ![Editing panel with a selected room next to the 3D view](docs/images/edit.webp) | ![Character seen from behind in a furnished studio](docs/images/third-person.webp) |
 
 The web demo runs entirely in the browser and is best viewed on a desktop. It has no analysis server, so it opens a pre-analyzed plan (`도면 업로드` → `예시 도면 열기`) instead of your own; to upload your own plans, follow the [Quick Start](#quick-start).
 
@@ -133,7 +139,7 @@ Success means that the generated scene covers at least 85% of the rooms and wall
 | **All** | 80.7% | **93.0%** | 0.900 |
 
 - **What Changed**: The vectorizer now keeps smaller rooms, restores short wall pieces, and ignores room pixels outside the walls.
-- **Limitations**: Thresholds were tuned on the validation split, but the priorities came from analyzing the initial test failures, so the gain may be optimistic. Diagonal and curved walls are not supported. Doors remain the weakest class, and glass doors are sometimes read as windows.
+- **Caveat**: Thresholds were tuned on the validation split, but the priorities came from analyzing the initial test failures, so the gain may be optimistic. Diagonal and curved walls are not supported. Doors remain the weakest class, and glass doors are sometimes read as windows.
 
 ---
 

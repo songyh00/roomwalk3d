@@ -4,14 +4,12 @@ import { metricsOf } from "../lib/optimizer";
 import { PY } from "../lib/plan";
 import { SIZE_LIMITS } from "../lib/rules";
 import { cancelSolve, solve } from "../store/solve";
-import { PRESETS, SAMPLES, useStore } from "../store/useStore";
+import { PRESETS, SAMPLES, useStore, VIEWS } from "../store/useStore";
+import { click, CmInput } from "./controls";
 import { PlanPanel } from "./PlanPanel";
 import { PlanUpload } from "./PlanUpload";
 
 const HEIGHTS = [{ label: "여성", h: 1.62 }, { label: "남성", h: 1.74 }];
-/** 버튼에 포커스가 남아 있으면 Space 등이 다시 눌리므로 바로 푼다 */
-const click = (fn: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.blur(); fn(); };
-
 function Stats() {
   const a = useStore((s) => s.analysis), scene = useStore((s) => s.scene), area = useStore((s) => s.scene.scale.area_m2), ms = useStore((s) => s.analysisMs);
   if (!a) return <section className="panel stats">분석 중…</section>;
@@ -28,32 +26,6 @@ function Stats() {
       <ul>{a.conflicts.map((c, i) => <li key={i} className={c.level}>{c.message}</li>)}</ul>
       <small>분석 {ms.toFixed(0)}ms</small>
     </section>
-  );
-}
-
-/** cm 입력칸. Enter나 포커스 이동으로 확정하고, 위아래 화살표는 1cm씩(Shift 10cm) 바로 반영한다. */
-function CmInput({ label, value, limits, onCommit }: { label: string; value: number; limits: readonly [number, number]; onCommit: (m: number) => void }) {
-  const cm = Math.round(value * 100), [text, setText] = useState(String(cm)), [min, max] = limits.map((v) => Math.round(v * 100));
-  useEffect(() => setText(String(cm)), [cm]);
-  const commit = (raw: number) => {
-    if (!Number.isFinite(raw) || raw <= 0) return setText(String(cm));
-    const v = Math.min(max, Math.max(min, Math.round(raw)));
-    if (v !== Math.round(raw)) useStore.getState().say(`${label}는 ${min}~${max}cm까지 입력할 수 있습니다`);
-    setText(String(v));
-    if (v !== cm) onCommit(v / 100);
-  };
-  return (
-    <label className="cm">
-      <span>{label}</span>
-      <button aria-label={`${label} 5cm 줄이기`} onClick={click(() => commit(cm - 5))}>−</button>
-      <input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} onBlur={() => commit(Number(text))}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); commit((Number(text) || cm) + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
-        }} />
-      <button aria-label={`${label} 5cm 늘리기`} onClick={click(() => commit(cm + 5))}>+</button>
-      <i>cm</i>
-    </label>
   );
 }
 
@@ -157,8 +129,7 @@ function Toolbar() {
     <header className="toolbar">
       <h1>RoomWalk 3D <span>{scene.name}</span></h1>
       <div className="seg">
-        <button aria-pressed={view === "orbit"} onClick={click(() => setView("orbit"))}>조감도</button>
-        <button aria-pressed={view === "first"} onClick={click(() => setView("first"))}>1인칭</button>
+        {VIEWS.map((v) => <button key={v.view} aria-pressed={view === v.view} onClick={click(() => setView(v.view))}>{v.label}</button>)}
       </div>
       {view === "first" && (
         <div className="seg">
@@ -190,8 +161,8 @@ function Hotbar() {
     <footer>
       <p className="hint">
         {carried ? "클릭해서 놓기 · R 회전 · F 좌우 반전 · Esc 취소"
-          : view === "first" ? "화면을 클릭한 뒤 마우스로 둘러보기 · WASD 이동 · 클릭으로 가구 집기 · V 조감도"
-          : "가구를 드래그해 옮기기 · 빈 곳을 드래그해 회전 · WASD 이동 · V 1인칭"}
+          : view === "orbit" ? "가구를 드래그해 옮기기 · 빈 곳을 드래그해 회전 · WASD 이동 · V 시점 바꾸기"
+          : "화면을 클릭한 뒤 마우스로 둘러보기 · WASD 이동 · 클릭으로 가구 집기 · V 시점 바꾸기"}
       </p>
       <div className="hotbar">
         {PRESETS.map((p, i) => (
@@ -215,20 +186,20 @@ function Toast() {
     const t = setTimeout(() => setShow(false), 2600);
     return () => clearTimeout(t);
   }, [toast]);
-  return show && toast ? <div className="toast" role="alert">{toast.text}</div> : null;
+  return show && toast ? <div className={toast.info ? "toast info" : "toast"} role={toast.info ? "status" : "alert"}>{toast.text}</div> : null;
 }
 
 export function Hud() {
-  const view = useStore((s) => s.view), planOpen = useStore((s) => s.planOpen);
+  const view = useStore((s) => s.view), planOpen = useStore((s) => s.planOpen), editing = useStore((s) => s.planEditing);
   return (
-    <div className={planOpen ? "hud with-plan" : "hud"}>
+    <div className={planOpen ? (editing ? "hud with-plan editing" : "hud with-plan") : "hud"}>
       <Toolbar />
       <div className="work">
         <aside><Stats /><Solver /><FurnitureEditor /></aside>
         {planOpen && <PlanPanel />}
         <Hotbar />
       </div>
-      {view === "first" && <div className="crosshair" />}
+      {view !== "orbit" && <div className="crosshair" />}
       <Toast />
       <PlanUpload />
     </div>

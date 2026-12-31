@@ -9,7 +9,7 @@ const DRAG_PX = 5, REACH = 4;
 
 /**
  * 조감도: 클릭=선택, 드래그=옮기기, 핫바에서 고른 블록은 클릭으로 놓기.
- * 1인칭: 화면 중앙 조준점 기준으로 클릭=집기/놓기.
+ * 1인칭과 3인칭: 화면 중앙 조준점 기준으로 클릭=집기/놓기.
  */
 export function Interaction() {
   const { gl, camera, scene: root } = useThree();
@@ -18,14 +18,13 @@ export function Interaction() {
   const press = useRef<{ x: number; y: number; id: string | null; dragging: boolean; look: boolean } | null>(null);
 
   const aim = () => {
-    const first = useStore.getState().view === "first";
-    ray.current.setFromCamera(first ? new THREE.Vector2(0, 0) : pointer.current, camera);
+    ray.current.setFromCamera(useStore.getState().view !== "orbit" ? new THREE.Vector2(0, 0) : pointer.current, camera);
   };
   const floorPoint = (): Vec2 | null => {
     aim();
     const hit = ray.current.ray.intersectPlane(FLOOR, new THREE.Vector3());
-    if (useStore.getState().view !== "first") return hit && [hit.x, hit.z];
-    if (hit && hit.distanceTo(camera.position) < REACH) return [hit.x, hit.z];
+    if (useStore.getState().view === "orbit") return hit && [hit.x, hit.z];
+    if (hit && Math.hypot(hit.x - avatar.pos[0], hit.z - avatar.pos[1]) < REACH) return [hit.x, hit.z];
     // 수평에 가깝게 보고 있으면 손이 닿는 거리 앞에 둔다
     return [avatar.pos[0] - Math.sin(avatar.heading) * 2.2, avatar.pos[1] - Math.cos(avatar.heading) * 2.2];
   };
@@ -57,7 +56,7 @@ export function Interaction() {
     };
     const move = (e: PointerEvent) => {
       const s = useStore.getState(), p = press.current;
-      if (s.view === "first") {
+      if (s.view !== "orbit") {
         const locked = document.pointerLockElement === el;
         if (locked || p?.look) {
           avatar.heading -= e.movementX * 0.0024;
@@ -75,7 +74,7 @@ export function Interaction() {
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const s = useStore.getState();
-      if (s.view === "first") {
+      if (s.view !== "orbit") {
         if (document.pointerLockElement !== el) {
           press.current = { x: e.clientX, y: e.clientY, id: null, dragging: false, look: true };
           // 포인터 잠금이 막힌 환경에서는 드래그로 둘러본다

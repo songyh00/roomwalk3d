@@ -2,7 +2,8 @@ import { create } from "zustand";
 import presets from "@shared/furniture_presets.json";
 import sample from "@shared/samples/oneroom_6py.json";
 import sampleTwo from "@shared/samples/tworoom_messy.json";
-import { entrancePoint } from "../lib/geometry";
+import type { Edit } from "../lib/edit";
+import { entrancePoint, inAnyRoom } from "../lib/geometry";
 import type { Mode, Outcome } from "../lib/optimizer";
 import { withEntrance, type PlanReport, type PlanResult } from "../lib/plan";
 import { migrate, roomAt, SIZE_LIMITS } from "../lib/rules";
@@ -12,7 +13,9 @@ import { validateScene } from "../lib/validate";
 
 export const PRESETS = presets as unknown as Preset[];
 export const SAMPLES = [{ label: "6평 원룸", data: sample }, { label: "투룸(어질러짐)", data: sampleTwo }];
-export type ViewMode = "orbit" | "first";
+/** 조감도, 캐릭터 뒤를 따라가는 3인칭, 눈높이의 1인칭 */
+export type ViewMode = "orbit" | "third" | "first";
+export const VIEWS: { view: ViewMode; label: string }[] = [{ view: "orbit", label: "조감도" }, { view: "third", label: "3인칭" }, { view: "first", label: "1인칭" }];
 
 /** 매 프레임 바뀌는 값은 React 상태 밖에 둔다 */
 export const avatar = { pos: [0, 0] as Vec2, heading: 0, pitch: 0, moving: false };
@@ -26,10 +29,16 @@ export interface Preview { original: Furniture[]; index: number }
 /** 그림에서 인식한 도면. 보정 화면의 배경과 경고에 쓰며 Scene 파일에는 저장하지 않는다 */
 export interface Imported { image: string; report: PlanReport; warnings: string[] }
 
+/** 구조를 고치기 전 상태. 가구를 건드리지 않은 수정이면 되돌릴 때 지금 가구를 그대로 둔다 */
+interface PlanUndo { scene: Scene; next: Scene }
+
 interface State {
+  planUndo: PlanUndo[];
   imported: Imported | null;
   uploadOpen: boolean;
   planOpen: boolean;
+  /** 2D 보정에서 구조 수정 탭을 연 상태 */
+  planEditing: boolean;
   solving: Mode | null;
   outcome: Outcome | null;
   preview: Preview | null;
@@ -45,14 +54,17 @@ interface State {
   showHeatmap: boolean;
   analysis: Analysis | null;
   analysisMs: number;
-  toast: { text: string; n: number } | null;
+  toast: { text: string; n: number; info?: boolean } | null;
 
   loadScene(data: unknown): boolean;
   /** image는 원본 그림의 object URL. 다른 도면을 열면 해제한다 */
   loadPlan(result: PlanResult, image: string): boolean;
   setEntrance(openingId: string): void;
   dismissWarnings(): void;
-  setPanel(k: "uploadOpen" | "planOpen", open: boolean): void;
+  /** 벽·문·방을 고친다. 성공하면 true */
+  editPlan(edit: (scene: Scene) => Edit): boolean;
+  undoPlan(): void;
+  setPanel(k: "uploadOpen" | "planOpen" | "planEditing", open: boolean): void;
   loadSample(i: number): void;
   setSolving(m: Mode | null): void;
   setOutcome(o: Outcome): void;
@@ -79,7 +91,8 @@ interface State {
   toggleGrid(): void;
   setHeight(h: number): void;
   setAnalysis(a: Analysis, ms: number): void;
-  say(text: string): void;
+  /** info면 오류가 아닌 안내로 보여 준다 */
+  say(text: string, info?: boolean): void;
 }
 
 const newId = (scene: Scene, type: string) => {
@@ -120,7 +133,7 @@ export const useStore = create<State>()((set, get) => {
   return {
     scene: initial, sceneVersion: 0, carried: null, selectedId: null, hoveredId: null, view: "orbit",
     wideLens: false, showHeatmap: true, analysis: null, analysisMs: 0, toast: null,
-    solving: null, outcome: null, preview: null, undoFurniture: null, imported: null, uploadOpen: false, planOpen: false,
+    solving: null, outcome: null, preview: null, undoFurniture: null, imported: null, uploadOpen: false, planOpen: false, planEditing: false, planUndo: [],
 
     loadScene(raw) {
       const data = migrate(raw);
@@ -130,7 +143,7 @@ export const useStore = create<State>()((set, get) => {
       resetAvatar(scene);
       const old = get().imported;
       if (old) URL.revokeObjectURL(old.image);
-      set((s) => ({ imported: null, planOpen: false, scene, sceneVersion: s.sceneVersion + 1, carried: null, selectedId: null, hoveredId: null, analysis: null, solving: null, outcome: null, preview: null, undoFurniture: null }));
+      set((s) => ({ imported: null, planOpen: false, planEditing: false, planUndo: [], scene, sceneVersion: s.sceneVersion + 1, carried: null, selectedId: null, hoveredId: null, analysis: null, solving: null, outcome: null, preview: null, undoFurniture: null }));
       return true;
     },
     loadPlan({ scene, warnings, report }, image) {
@@ -145,9 +158,31 @@ export const useStore = create<State>()((set, get) => {
       if (next === scene) return;
       resetAvatar(next);
       // 현관을 직접 정했으므로 현관을 확인하라는 경고는 끝났다
-      set({ scene: next, outcome: null, imported: imported && { ...imported, warnings: imported.warnings.filter((w) => !w.includes("현관")) } });
+      set({ scene: next, outcome: null, planUndo: [...get().planUndo, { scene, next }].slice(-50), imported: imported && { ...imported, warnings: imported.warnings.filter((w) => !w.includes("현관")) } });
     },
     dismissWarnings() { const { imported } = get(); if (imported) set({ imported: { ...imported, warnings: [] } }); },
+    editPlan(edit) {
+      if (busy()) return false;
+      get().cancel();
+      const { scene } = get(), result = edit(scene);
+      if ("error" in result) { get().say(result.error); return false; }
+      const next = result.scene, was = scene.openings.find((o) => o.is_entrance)?.id, now = next.openings.find((o) => o.is_entrance)?.id;
+      // 추천 적용 전 가구는 옛 벽에 맞춘 자리라 더는 쓸 수 없다
+      set((s) => ({ scene: next, outcome: null, undoFurniture: null, selectedId: null, hoveredId: null, planUndo: [...s.planUndo, { scene, next }].slice(-50) }));
+      if (was !== now || next.scale.m_per_px !== scene.scale.m_per_px || !inAnyRoom(next, avatar.pos)) resetAvatar(next);
+      if (result.note) get().say(result.note, true);
+      return true;
+    },
+    undoPlan() {
+      if (busy()) return;
+      get().cancel();
+      const { planUndo, scene } = get(), last = planUndo[planUndo.length - 1];
+      if (!last) return;
+      const keep = last.scene.furniture === last.next.furniture && scene.furniture.every((f) => last.scene.rooms.some((r) => r.id === f.room_id));
+      const back = keep ? { ...last.scene, furniture: scene.furniture } : last.scene;
+      set({ scene: { ...back, avatar: scene.avatar, settings: scene.settings }, planUndo: planUndo.slice(0, -1), outcome: null, undoFurniture: null, selectedId: null, hoveredId: null });
+      resetAvatar(back);
+    },
     setPanel: (k, open) => set({ [k]: open } as Partial<State>),
     loadSample(i) { get().loadScene(structuredClone(SAMPLES[i].data)); },
 
@@ -265,7 +300,7 @@ export const useStore = create<State>()((set, get) => {
     },
     setHeight: (h) => set((s) => ({ scene: { ...s.scene, avatar: { ...s.scene.avatar, height: h } } })),
     setAnalysis: (analysis, analysisMs) => set({ analysis, analysisMs }),
-    say: (text) => set((s) => ({ toast: { text, n: (s.toast?.n ?? 0) + 1 } })),
+    say: (text, info) => set((s) => ({ toast: { text, info, n: (s.toast?.n ?? 0) + 1 } })),
   };
 });
 
