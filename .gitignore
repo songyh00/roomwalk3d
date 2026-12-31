@@ -13,3 +13,5 @@ training/runs/
 .env.*
 *.tsbuildinfo
 .DS_Store
+# AI Hub 원본. 재배포하지 않는다
+/239.*/

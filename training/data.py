@@ -15,6 +15,22 @@ MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
 
 
+# 정답이 일부만 있는 도면의 표시. 값은 '이 중 하나'라는 뜻이다
+NOT_OPENING, INSIDE, NOT_ROOM = 7, 8, 9
+ALLOWED = {
+    NOT_OPENING: [C.BACKGROUND, C.ROOM, C.STAIRS, C.FIXTURE],              # 벽·문·창만 표시된 도면의 나머지
+    INSIDE: [C.ROOM, C.STAIRS, C.FIXTURE],                                 # 공간만 표시된 도면의 방 안
+    NOT_ROOM: [C.BACKGROUND, C.WALL, C.DOOR, C.WINDOW],                    # 공간만 표시된 도면의 방 밖
+}
+
+
+def encode_partial(mask: np.ndarray, kind: str) -> np.ndarray:
+    """prepare_aihub의 마스크를 학습용 표시로"""
+    if kind == "SPA":
+        return np.where(mask > 0, INSIDE, NOT_ROOM).astype(np.uint8)
+    return np.where(mask == 0, NOT_OPENING, mask).astype(np.uint8)
+
+
 def to_tensor(bgr: np.ndarray) -> torch.Tensor:
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255
     return torch.from_numpy(((rgb - MEAN) / STD).transpose(2, 0, 1).copy())
@@ -40,12 +56,23 @@ def _style(img: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 class FloorplanDataset(Dataset):
     """train=True면 무작위 크롭, 아니면 32의 배수로 채운 전체 그림."""
 
-    def __init__(self, root: str | Path, split: str, crop: int = 512, train: bool = True, opening_prob: float = 0.5, limit: int | None = None):
+    def __init__(self, root: str | Path, split: str, crop: int = 512, train: bool = True, opening_prob: float = 0.5, limit: int | None = None, skip_outdoor: bool = False):
         self.root = Path(root)
         path = self.root / "manifest.json"
         if not path.exists():
             raise SystemExit(f"{path}가 없습니다. training.prepare_cubicasa를 먼저 실행하세요")
-        self.keys = json.loads(path.read_text(encoding="utf-8"))[split][:limit]
+        found = json.loads(path.read_text(encoding="utf-8"))
+        self.kinds: dict[str, str] = {}  # prepare_aihub로 만든 데이터만 채워진다
+        if isinstance(found, list):
+            found = [r for r in found if r["split"] == split]
+            self.kinds = {r["key"]: r["kind"] for r in found}
+            self.weights = {r["key"]: r["weight"] for r in found}
+            self.keys = [r["key"] for r in found][:limit]
+        else:
+            self.keys = found[split][:limit]
+        self.skip_outdoor = skip_outdoor
+        if skip_outdoor and not (self.root / "outdoor").is_dir():
+            raise SystemExit("야외 자리가 없습니다. training.prepare_cubicasa --outdoor를 먼저 실행하세요")
         if not self.keys:
             raise SystemExit(f"{split} 데이터가 비어 있습니다: {root}")
         self.crop, self.train, self.p = crop, train, opening_prob
@@ -55,7 +82,12 @@ class FloorplanDataset(Dataset):
 
     def load(self, i: int) -> tuple[np.ndarray, np.ndarray]:
         k = self.keys[i]
-        return read_image(self.root / "images" / f"{k}.png"), read_image(self.root / "masks" / f"{k}.png", cv2.IMREAD_UNCHANGED)
+        img, mask = read_image(self.root / "images" / f"{k}.png"), read_image(self.root / "masks" / f"{k}.png", cv2.IMREAD_UNCHANGED)
+        if k in self.kinds:
+            mask = encode_partial(mask, self.kinds[k])
+        elif self.skip_outdoor and (outdoor := self.root / "outdoor" / f"{k}.png").exists():
+            mask = np.where((read_image(outdoor, cv2.IMREAD_UNCHANGED) > 0) & (mask == C.BACKGROUND), C.IGNORE, mask).astype(np.uint8)
+        return img, mask
 
     def __getitem__(self, i: int):
         img, mask = self.load(i)

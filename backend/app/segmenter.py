@@ -14,7 +14,7 @@ from training.model import load_checkpoint
 
 ROOT = Path(__file__).resolve().parents[2]
 CKPT_ENV = "ROOMWALK_CKPT"
-DEFAULT_CKPT = "training/runs/exp_a/best.pt"
+DEFAULT_CKPTS = ("training/runs/exp_b/best.pt", "training/runs/exp_a/best.pt")  # 앞에서부터 있는 것을 쓴다. exp_a가 공개 가중치
 log = logging.getLogger("uvicorn.error")
 
 
@@ -24,7 +24,9 @@ class ModelUnavailable(RuntimeError):
 
 def checkpoint_path() -> Path:
     """상대 경로는 서버를 켠 위치가 아니라 프로젝트 루트를 기준으로 한다."""
-    return ROOT / Path(os.environ.get(CKPT_ENV) or DEFAULT_CKPT).expanduser()
+    if chosen := os.environ.get(CKPT_ENV):
+        return ROOT / Path(chosen).expanduser()
+    return next((p for c in DEFAULT_CKPTS if (p := ROOT / c).is_file()), ROOT / DEFAULT_CKPTS[-1])
 
 
 class Segmenter:

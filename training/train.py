@@ -18,19 +18,28 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
-from torch.utils.data import DataLoader
+from torch.utils.data import ConcatDataset, DataLoader, WeightedRandomSampler
 
 from backend.floorplan import classes as C
 
-from .data import FloorplanDataset
+from .data import ALLOWED, INSIDE, NOT_ROOM, FloorplanDataset
 from .metrics import confusion, iou
 from .model import build
 
 
 def loss_fn(logits: torch.Tensor, target: torch.Tensor, weights: torch.Tensor, dice_classes: list[int]) -> torch.Tensor:
     logits = logits.float()  # fp16에서 합이 넘치지 않도록 손실은 fp32로 계산한다
-    ce = F.cross_entropy(logits, target, weight=weights, ignore_index=C.IGNORE)
-    valid = target != C.IGNORE
+    full = target < C.NUM_CLASSES
+    hard = torch.where(full, target, C.IGNORE)
+    total, norm = F.cross_entropy(logits, hard, weight=weights, ignore_index=C.IGNORE, reduction="sum"), weights[target[full]].sum()
+    logp = logits.log_softmax(1).movedim(1, -1)
+    for code, classes in ALLOWED.items():  # 정답이 일부만 있는 도면: 허용된 클래스들의 확률 합을 높인다
+        m = target == code
+        if m.any():
+            w = weights[classes].min()
+            total, norm = total - w * logp[m][:, classes].logsumexp(1).sum(), norm + w * m.sum()
+    ce = total / norm.clamp(min=1e-6)
+    valid = (target != C.IGNORE) & (target != NOT_ROOM)  # NOT_ROOM은 벽인지 바깥인지 모른다
     prob = logits.softmax(1)
     dice = []
     for c in dice_classes:
@@ -49,6 +58,24 @@ def validate(model, loader, device, amp: bool) -> np.ndarray:
             pred = model(x.to(device)).argmax(1)
         cm += confusion(pred[0].cpu().numpy(), y[0].numpy())
     return cm
+
+
+@torch.inference_mode()
+def validate_partial(model, loader, device, amp: bool) -> dict[str, float]:
+    """한국 도면(정답이 일부만 있음)의 벽·문·창·방 IoU"""
+    model.eval()
+    cm, inter, union = np.zeros((C.NUM_CLASSES,) * 2, np.int64), 0, 0
+    for x, y, _ in loader:
+        with torch.autocast(device.type, torch.float16, enabled=amp):
+            pred = model(x.to(device)).argmax(1)[0].cpu().numpy()
+        true = y[0].numpy()
+        if (true == INSIDE).any():
+            p, t, ok = np.isin(pred, ALLOWED[INSIDE]), true == INSIDE, true != C.IGNORE
+            inter, union = inter + int((p & t).sum()), union + int(((p | t) & ok).sum())
+        else:
+            cm += confusion(np.where(np.isin(pred, (C.WALL, C.DOOR, C.WINDOW)), pred, 0), np.where((true < C.NUM_CLASSES) | (true == C.IGNORE), true, 0))
+    v = iou(cm)
+    return {"wall": float(v[C.WALL]), "door": float(v[C.DOOR]), "window": float(v[C.WINDOW]), "room": inter / max(1, union)}
 
 
 def find_batch(cfg: dict, device: torch.device) -> None:
@@ -107,12 +134,26 @@ def main() -> None:
     if last.exists() and not a.resume:
         raise SystemExit(f"{last}가 이미 있습니다. 이어서 하려면 --resume, 새로 하려면 --set name=다른이름")
 
-    train = FloorplanDataset(cfg["data"], "train", cfg["crop"], True, cfg["opening_crop_prob"])
+    partial = cfg.get("partial")  # 정답이 일부만 있는 데이터(한국 도면)를 섞을 때만
+    train = FloorplanDataset(cfg["data"], "train", cfg["crop"], True, cfg["opening_crop_prob"], skip_outdoor=bool(partial))
+    sampler, partial_val = None, None
+    if partial:
+        extra = FloorplanDataset(partial["data"], "train", cfg["crop"], True, cfg["opening_crop_prob"])
+        kinds = [extra.kinds[k] for k in extra.keys]
+        odds = np.array([extra.weights[k] for k in extra.keys])
+        for kind in ("STR", "SPA"):  # 두 종류를 같은 비율로
+            m = np.array([k == kind for k in kinds])
+            odds[m] *= partial["share"] / 2 / odds[m].sum()
+        odds = [(1 - partial["share"]) / len(train)] * len(train) + odds.tolist()
+        train = ConcatDataset([train, extra])
+        sampler = WeightedRandomSampler(odds, partial["samples_per_epoch"], replacement=True)
+        partial_val = FloorplanDataset(partial["data"], "val", train=False)
     val = FloorplanDataset(cfg["data"], "val", train=False)
     if len(train) < cfg["batch"]:
         raise SystemExit("학습 데이터가 배치보다 적습니다")
-    loader = DataLoader(train, cfg["batch"], shuffle=True, num_workers=cfg["workers"], pin_memory=device.type == "cuda", drop_last=True, persistent_workers=cfg["workers"] > 0)
+    loader = DataLoader(train, cfg["batch"], shuffle=sampler is None, sampler=sampler, num_workers=cfg["workers"], pin_memory=device.type == "cuda", drop_last=True, persistent_workers=cfg["workers"] > 0)
     val_loader = DataLoader(val, 1, num_workers=min(2, cfg["workers"]))
+    partial_loader = DataLoader(partial_val, 1, num_workers=min(2, cfg["workers"])) if partial else None
     acc = max(1, cfg["accumulate"])
     per_epoch = max(1, len(loader) // acc)
     total = per_epoch * cfg["epochs"]
@@ -181,10 +222,16 @@ def main() -> None:
             v = iou(validate(model, val_loader, device, cfg["amp"]))
             score = float(np.nanmean(v[[C.WALL, C.DOOR, C.WINDOW]]))
             row |= {f"iou_{n}": round(float(q), 4) for n, q in zip(C.NAMES, v)} | dict(score=round(score, 4))
+            if partial:  # 두 데이터의 평균으로 고른다. 한쪽만 좋아지는 모델을 피하려고
+                k = validate_partial(model, partial_loader, device, cfg["amp"])
+                row |= {f"kr_{n}": round(q, 4) for n, q in k.items()}
+                score = (score + float(np.mean(list(k.values())))) / 2
+                row["score"] = round(score, 4)
+                print("  한국 도면: " + "  ".join(f"{n} {q:.3f}" for n, q in k.items()), flush=True)
             better, best = score > best, max(best, score)
             print(f"에폭 {epoch + 1}: 손실 {row['loss']}  벽 {v[C.WALL]:.3f}  문 {v[C.DOOR]:.3f}  창 {v[C.WINDOW]:.3f}  평균 {score:.3f}{' ★ 최고' if better else ''}", flush=True)
         log = run / "log.csv"
-        fields = ["epoch", "loss", *[f"iou_{n}" for n in C.NAMES], "score"]
+        fields = ["epoch", "loss", *[f"iou_{n}" for n in C.NAMES], *([f"kr_{n}" for n in ("wall", "door", "window", "room")] if partial else []), "score"]
         fresh = not log.exists()
         with log.open("a", newline="", encoding="utf-8") as fp:
             w = csv.DictWriter(fp, fields)

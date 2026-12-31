@@ -58,7 +58,7 @@ frontend/src/
   ui/         HUD, 키보드, PlanUpload(도면 업로드), PlanPanel(2D 보정)
 backend/floorplan/  vectorize(마스크→Scene), infer(그림→Scene), validate, synthetic(시험용 도면)
 backend/app/        FastAPI: main(평면도 업로드 → Scene), segmenter(모델 캐시)
-training/           prepare_cubicasa, train, evaluate, make_synthetic, configs/exp_a.yaml
+training/           prepare_cubicasa, train, evaluate, make_synthetic, prepare_aihub, evaluate_aihub, configs/
 demo/         발표용 캐시 JSON, 백업 영상
 ```
 
@@ -121,7 +121,13 @@ python -m training.train --config training/configs/exp_a.yaml --find-batch
 python -m training.train --config training/configs/exp_a.yaml
 python -m training.evaluate --ckpt training/runs/exp_a/best.pt   # 전체·단일 층·다층 점수, 방 F1
 
-# 4) 그림 한 장 → Scene JSON (웹 화면의 '열기'로 불러온다)
+# 4) 실험 B: 한국 도면을 섞어 추가 학습. AI Hub 건축 도면 데이터(71465)를 받아 압축을 풀지 않고 쓴다(풀면 약 750GB)
+python -m training.prepare_cubicasa --raw training/datasets/raw/cubicasa5k --outdoor   # 야외 자리. 학습에서 뺀다
+python -m training.prepare_aihub --raw "239.건축 도면 데이터"
+python -m training.train --config training/configs/exp_b.yaml
+python -m training.evaluate_aihub --ckpt training/runs/exp_b/best.pt --split test
+
+# 5) 그림 한 장 → Scene JSON (웹 화면의 '열기'로 불러온다)
 python -m backend.floorplan.infer plan.png --ckpt training/runs/exp_a/best.pt --area 19.8 --out scene.json --overlay overlay.png
 ```
 
@@ -137,9 +143,10 @@ curl -F "file=@plan.png" -F area_m2=19.8 http://localhost:8000/api/floorplan
 - 응답: `{"scene": Scene v1.2, "warnings": ["사용자에게 보여 줄 문장", ...], "report": {...}}`. 스키마가 다른 키를 허용하지 않으므로 경고는 `scene` 밖에 있다. `scene`만 `loadScene()`에 넘긴다.
 - 오류: 413 너무 큼, 415 그림 아님, 422 입력 오류나 방을 찾지 못함, 503 모델 없음. 이유는 `detail`에 있다.
 - `GET /api/health`: 모델 준비 여부와 `cuda`/`cpu`.
-- `ROOMWALK_CKPT`: 체크포인트 경로. 기본값 `training/runs/exp_a/best.pt`, 상대 경로는 프로젝트 루트 기준.
+- `ROOMWALK_CKPT`: 체크포인트 경로. 기본값은 `training/runs/exp_b/best.pt`, 없으면 공개 가중치 `training/runs/exp_a/best.pt`. 상대 경로는 프로젝트 루트 기준.
 - 모델은 서버를 켤 때 한 번 올린다. GPU가 없거나 메모리가 부족하면 CPU로 돌린다.
 - 가구 최적화는 서버가 아니라 브라우저(`lib/optimizer.ts`)가 한다. `backend/tests/test_api.py`가 API 결과를 그 엔진에 넣어 확인한다(`frontend`에서 `npm install` 필요).
 
 벡터화의 한계: 수평·수직 벽만 지원한다. 문이 열리는 방향, 방 이름, 창 높이는 추정값이다. 가구와 설비는 만들지 않는다.
 CubiCasa5K는 CC BY-NC 4.0(비상업)이며, 학습된 가중치도 같은 조건으로 다룬다.
+AI Hub 데이터는 한국지능정보사회진흥원(NIA)의 사업 결과다. 데이터와 그것으로 학습한 가중치는 저장소에 넣지 않는다.

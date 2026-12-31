@@ -7,6 +7,7 @@
 
 - model.svg의 좌표는 F1_scaled.png의 픽셀과 1:1이다. svg의 width/height는 그림 크기와 다르므로 비율을 맞추면 안 된다.
 - 여러 층이 있으면 한 그림에 모두 그려져 있고, 2층부터는 display:none이다. 숨은 층도 함께 칠한다.
+- --outdoor는 야외(발코니·테라스 등) 자리만 outdoor/ 폴더에 따로 저장한다. 발코니를 방으로 보는 한국 도면과 섞어 학습할 때 이 자리를 뺀다.
 - 문은 열림 호를 빼고 벽 속의 문 자리만 칠한다. 야외(Space Outdoor)는 배경이다. 기둥은 벽으로 본다.
 반드시 preview 그림을 눈으로 확인할 것.
 """
@@ -207,8 +208,8 @@ def shape_points(e: ET.Element, m: np.ndarray) -> list[np.ndarray]:
     return [p for p in polys if np.isfinite(p).all() and np.abs(p).max() < 1e5]
 
 
-def parse_svg(path: Path) -> dict[int, list[np.ndarray]]:
-    """클래스 번호 -> 외곽선 목록"""
+def parse_svg(path: Path, outdoor: bool = False) -> dict[int, list[np.ndarray]]:
+    """클래스 번호 -> 외곽선 목록. outdoor면 야외 공간을 C.ROOM 자리에 대신 담는다."""
     out: dict[int, list[np.ndarray]] = {c: [] for c in PAINT_ORDER}
 
     def own(e: ET.Element, m: np.ndarray, cls: int) -> None:
@@ -234,7 +235,7 @@ def parse_svg(path: Path) -> dict[int, list[np.ndarray]]:
                 deep(ch, m if ch is e else m @ matrix(ch.get("transform")), C.FIXTURE)
             return
         if kind == "Space":
-            if "Outdoor" not in names:
+            if ("Outdoor" in names) == outdoor:
                 own(e, m, C.ROOM)
             return
         if kind == "Stairs":
@@ -303,6 +304,18 @@ def convert(job: tuple) -> dict:
     return dict(key=key, fit=round(fit, 3), counts=np.bincount(mask.ravel(), minlength=C.NUM_CLASSES).tolist())
 
 
+def save_outdoor(job: tuple) -> int:
+    key, folder, out = job
+    h, w = read_image(folder / "F1_scaled.png").shape[:2]
+    mask = np.zeros((h, w), np.uint8)
+    for p in parse_svg(folder / "model.svg", outdoor=True)[C.ROOM]:
+        cv2.fillPoly(mask, [np.round((p - 0.5) * (1 << SHIFT)).astype(np.int32)], 1, cv2.LINE_8, SHIFT)
+    size = read_image(Path(out, "masks", f"{key}.png"), cv2.IMREAD_UNCHANGED).shape[::-1]
+    if mask.any():
+        write_image(Path(out, "outdoor", f"{key}.png"), cv2.resize(mask, size, interpolation=cv2.INTER_NEAREST))
+    return int(mask.any())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--raw", type=Path, required=True)
@@ -310,10 +323,18 @@ def main() -> None:
     ap.add_argument("--long-side", type=int, default=1024)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, help="앞의 N장만(점검용)")
+    ap.add_argument("--outdoor", action="store_true", help="이미 변환한 데이터에 야외 자리만 더한다")
     a = ap.parse_args()
     if not a.raw.is_dir():
         raise SystemExit(f"폴더가 없습니다: {a.raw}")
     folders = index(a.raw)
+    if a.outdoor:
+        (a.out / "outdoor").mkdir(exist_ok=True)
+        manifest = json.loads((a.out / "manifest.json").read_text(encoding="utf-8"))
+        jobs = [(k, folders[k], str(a.out)) for name in ("train", "val", "test") for k in manifest[name]]
+        with ProcessPoolExecutor(a.workers) as ex:
+            print(f"야외가 있는 도면 {sum(ex.map(save_outdoor, jobs, chunksize=16))} / {len(jobs)}")
+        return
     split = splits(a.raw)
     keys = sorted(k for k in split if k in folders)
     print(f"분할 목록 {len(split)}, 도면 폴더 {len(folders)} → 짝 {len(keys)}")

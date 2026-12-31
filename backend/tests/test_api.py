@@ -16,7 +16,7 @@ from backend.floorplan.validate import validate_scene
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "training/datasets/raw/cubicasa5k/colorful/12200/F1_original.png"  # 원룸 + 화장실
-CKPT = ROOT / segmenter.DEFAULT_CKPT
+CKPT = next((p for c in segmenter.DEFAULT_CKPTS if (p := ROOT / c).exists()), ROOT / segmenter.DEFAULT_CKPTS[-1])
 real = pytest.mark.skipif(not (PLAN.exists() and CKPT.exists()), reason="학습된 모델과 CubiCasa5K 원본이 필요하다")
 
 
@@ -231,3 +231,15 @@ def test_checkpoint_path(monkeypatch, tmp_path):
     assert segmenter.checkpoint_path() == ROOT / "models/a.pt"
     monkeypatch.setenv(segmenter.CKPT_ENV, str(tmp_path / "b.pt"))
     assert segmenter.checkpoint_path() == tmp_path / "b.pt"
+
+
+def test_default_checkpoint_falls_back_to_public_weights(monkeypatch, tmp_path):
+    """새 모델이 있으면 그것을, 공개 가중치만 받은 사람은 공개 가중치를 쓴다"""
+    monkeypatch.delenv(segmenter.CKPT_ENV, raising=False)
+    monkeypatch.setattr(segmenter, "ROOT", tmp_path)
+    best, public = (tmp_path / c for c in segmenter.DEFAULT_CKPTS)
+    assert segmenter.checkpoint_path() == public
+    for p in (public, best):
+        p.parent.mkdir(parents=True)
+        p.touch()
+        assert segmenter.checkpoint_path() == p

@@ -65,18 +65,41 @@ roomwalk3d/
 
 ## Experimental Results
 
-Evaluated on the CubiCasa5K test split (`n = 399`; 301 single-floor and 98 multi-floor plans).
+Two models are compared. The **base** model is trained on CubiCasa5K (Finnish plans). The **fine-tuned** model continues from it on an even mix of CubiCasa5K and Korean plans from [AI Hub](https://www.aihub.or.kr/aihubdata/data/view.do?dataSetSn=71465).
 
-### 1. Segmentation
+### 1. Korean Floor Plans
 
-| Metric | Wall | Door | Window | Room |
-| --- | --- | --- | --- | --- |
-| **IoU** | 0.801 | 0.685 | 0.778 | 0.907 |
-| **Object F1** | — | 0.847 | 0.821 | — |
+Evaluated on 467 held-out AI Hub sheets: 234 homes with wall, door, and window labels, and 233 with room labels.
 
-### 2. Vectorization
+| Metric | Base | Fine-Tuned |
+| --- | --- | --- |
+| **Wall IoU** | 0.653 | **0.768** |
+| **Door F1** | 0.538 | **0.681** |
+| **Window F1** | 0.580 | **0.821** |
+| **Room F1** (after vectorization) | 0.731 | **0.857** |
+| **Plans with at least 85% of the room area recovered** | 40.8% | **73.8%** |
+| **Balconies detected** | 36% | **90%** |
 
-Success means that the generated scene covers at least 85% of the rooms and walls in the *predicted* mask, so it measures the vectorizer rather than end-to-end accuracy. Room F1 compares the final rooms with the ground truth. Both versions use the same segmentation model.
+- **Partial Labels**: Most AI Hub sheets label either the structure or the rooms, not both. The loss only penalizes what each sheet's labels rule out, so both kinds train one model.
+- **Leakage Control**: Many sheets are near-duplicates, including across the official training and validation sets. The 25,027 sheets were grouped into 2,196 distinct homes by image fingerprint, and the split was made by group.
+
+### 2. CubiCasa5K
+
+Evaluated on the test split (`n = 399`; 301 single-floor and 98 multi-floor plans).
+
+| Metric | Base | Fine-Tuned |
+| --- | --- | --- |
+| **Wall IoU** | 0.801 | 0.794 |
+| **Door IoU / F1** | 0.685 / 0.847 | 0.666 / 0.840 |
+| **Window IoU / F1** | 0.778 / 0.821 | 0.758 / 0.813 |
+| **Room IoU** | 0.907 | 0.867 |
+| **Room F1** (after vectorization) | 0.900 | 0.892 |
+
+Most of the room IoU drop is expected: the fine-tuned model treats balconies as rooms, while CubiCasa5K labels them as background. On the validation split, ignoring outdoor areas narrows the gap from 0.036 to 0.002.
+
+### 3. Vectorization
+
+Success means that the generated scene covers at least 85% of the rooms and walls in the *predicted* mask, so it measures the vectorizer rather than end-to-end accuracy. Room F1 compares the final rooms with the ground truth. Both versions use the base model on the CubiCasa5K test split.
 
 | Plans | Success (Initial) | Success (Current) | Room F1 (Current) |
 | --- | --- | --- | --- |
@@ -85,7 +108,7 @@ Success means that the generated scene covers at least 85% of the rooms and wall
 | **All** | 80.7% | **93.0%** | 0.900 |
 
 - **What Changed**: The vectorizer now keeps smaller rooms, restores short wall pieces, and ignores room pixels outside the walls.
-- **Limitations**: Thresholds were tuned on the validation split, but the priorities came from analyzing the initial test failures, so the gain may be optimistic. Diagonal walls are not supported, and accuracy on Korean floor plans has not been measured.
+- **Limitations**: Thresholds were tuned on the validation split, but the priorities came from analyzing the initial test failures, so the gain may be optimistic. Diagonal and curved walls are not supported. Doors remain the weakest class, and glass doors are sometimes read as windows.
 
 ---
 
@@ -105,7 +128,7 @@ Open `http://localhost:5173`.
 
 ### 2. Enable Floor Plan Upload
 
-Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root. The second command downloads the [model weights](https://github.com/songyh00/roomwalk3d/releases/tag/v0.1.0) (110 MB):
+Install [PyTorch](https://pytorch.org/get-started/locally/) for your GPU or CPU, then run from the project root. The second command downloads the [base model weights](https://github.com/songyh00/roomwalk3d/releases/tag/v0.1.0) (110 MB):
 
 ```bash
 pip install -r backend/requirements.txt
@@ -113,7 +136,7 @@ curl -L --create-dirs -o training/runs/exp_a/best.pt https://github.com/songyh00
 python -m uvicorn backend.app.main:app --port 8000
 ```
 
-To use a different checkpoint, set `ROOMWALK_CKPT` to its path.
+The fine-tuned weights are not published because of the AI Hub data terms. The server uses `training/runs/exp_b/best.pt` when it exists and the base model otherwise. To use a different checkpoint, set `ROOMWALK_CKPT` to its path.
 
 ### 3. Train the Model (Optional)
 
@@ -122,6 +145,15 @@ kaggle datasets download -d davidofearth/cubicasa5k -p training/datasets/raw/cub
 python -m training.prepare_cubicasa --raw training/datasets/raw/cubicasa5k
 python -m training.train --config training/configs/exp_a.yaml
 python -m training.evaluate --ckpt training/runs/exp_a/best.pt
+```
+
+To fine-tune on Korean plans, request the dataset from [AI Hub](https://www.aihub.or.kr/aihubdata/data/view.do?dataSetSn=71465) and keep the ZIP files compressed:
+
+```bash
+python -m training.prepare_cubicasa --raw training/datasets/raw/cubicasa5k --outdoor
+python -m training.prepare_aihub --raw <AI Hub download folder>
+python -m training.train --config training/configs/exp_b.yaml
+python -m training.evaluate_aihub --ckpt training/runs/exp_b/best.pt --split test
 ```
 
 ### Run Checks
@@ -137,6 +169,8 @@ Tests that need the trained model or the original dataset are skipped when those
 
 ---
 
-## License
+## Data & License
 
 CubiCasa5K is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The released weights were trained on it from an ImageNet-pretrained [SegFormer](https://github.com/NVlabs/SegFormer) encoder, and are provided for non-commercial use only.
+
+This project used the "건축 도면 데이터" (architectural drawing) dataset, built with support from the Ministry of Science and ICT and the National Information Society Agency (NIA) of Korea and provided through [AI Hub](https://www.aihub.or.kr). Neither the dataset nor weights trained on it are included in this repository.
