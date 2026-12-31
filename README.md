@@ -4,7 +4,9 @@ A web app that turns a floor plan image into a walkable 3D room for testing furn
 
 RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds them at real scale, and shows how much of the floor you can still walk on once the furniture is in.
 
-![A two-room sample in 3D with the walkable area in green and the 2D plan on the right](docs/images/tworoom.webp)
+**[Try the web demo](https://songyh00.github.io/roomwalk3d/)** · [Watch the video (1 min)](https://songyh00.github.io/roomwalk3d/demo.mp4)
+
+![Uploading a floor plan, choosing the entrance, placing furniture, and applying a suggested layout](docs/images/demo-upload.webp)
 
 ---
 
@@ -20,9 +22,24 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 
 ## Demo
 
+<table align="center">
+  <tr>
+    <th>Fix a Blocked Layout</th>
+    <th>Walk Through in First Person</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/demo-repair.webp" alt="Moving two items to reopen the path to the bedroom, compared with the original layout" width="440"></td>
+    <td align="center"><img src="docs/images/demo-walk.webp" alt="Walking from the entrance to the bedroom, then comparing the human and wide-angle lenses" width="440"></td>
+  </tr>
+</table>
+
+In the first demo, a desk blocks the way to the bedroom. Moving only two items raises the walkable area from 59% to 79%.
+
 | Upload a Floor Plan | Review the Result | Set the Entrance |
 | --- | --- | --- |
 | ![Upload dialog with a floor plan and its area](docs/images/upload.webp) | ![Generated 3D room with warnings and the 2D overlay](docs/images/result.webp) | ![Walking path restarted from the selected entrance](docs/images/entrance.webp) |
+
+The web demo runs entirely in the browser and is best viewed on a desktop. It has no analysis server, so it opens a pre-analyzed plan (`도면 업로드` → `예시 도면 열기`) instead of your own; to upload your own plans, follow the [Quick Start](#quick-start).
 
 The app interface is in Korean. The floor plan shown is from [CubiCasa5K](https://github.com/CubiCasa/CubiCasa5k) (CC BY-NC 4.0).
 
@@ -57,7 +74,7 @@ roomwalk3d/
 │   └── tests/
 ├── training/                  # Dataset conversion, training, and evaluation
 ├── shared/                    # Scene schema, furniture presets, and samples
-├── docs/                      # Detailed guide (Korean) and images
+├── docs/                      # Detailed guide (Korean), images, and demo video
 └── README.md
 ```
 

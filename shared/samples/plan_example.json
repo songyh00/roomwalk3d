@@ -1,0 +1,240 @@
+{
+ "scene": {
+  "version": "1.2",
+  "name": "예시 도면",
+  "scale": {
+   "m_per_px": 0.012389855984754594,
+   "source": "area",
+   "area_m2": 26.1,
+   "reference": null
+  },
+  "ceiling_height": {
+   "value": 2.3,
+   "source": "default"
+  },
+  "walls": [
+   {
+    "id": "w1",
+    "start": [
+     -0.111,
+     -0.203
+    ],
+    "end": [
+     4.471,
+     -0.203
+    ],
+    "thickness": 0.406,
+    "confidence": 0.932
+   },
+   {
+    "id": "w2",
+    "start": [
+     -0.111,
+     6.127
+    ],
+    "end": [
+     4.471,
+     6.127
+    ],
+    "thickness": 0.227,
+    "confidence": 0.956
+   },
+   {
+    "id": "w3",
+    "start": [
+     1.927,
+     4.009
+    ],
+    "end": [
+     4.471,
+     4.009
+    ],
+    "thickness": 0.105,
+    "confidence": 0.931
+   },
+   {
+    "id": "w4",
+    "start": [
+     -0.111,
+     -0.203
+    ],
+    "end": [
+     -0.111,
+     6.127
+    ],
+    "thickness": 0.223,
+    "confidence": 0.95
+   },
+   {
+    "id": "w5",
+    "start": [
+     4.471,
+     -0.203
+    ],
+    "end": [
+     4.471,
+     6.127
+    ],
+    "thickness": 0.263,
+    "confidence": 0.882
+   },
+   {
+    "id": "w6",
+    "start": [
+     1.927,
+     4.009
+    ],
+    "end": [
+     1.927,
+     6.127
+    ],
+    "thickness": 0.136,
+    "confidence": 0.89
+   }
+  ],
+  "openings": [
+   {
+    "id": "door1",
+    "wall_id": "w1",
+    "offset": 1.35,
+    "width": 0.842,
+    "type": "hinged_door",
+    "height": 2.0,
+    "is_entrance": true,
+    "hinge": "start",
+    "swing_side": "left",
+    "max_angle": 90,
+    "confidence": 0.928
+   },
+   {
+    "id": "win1",
+    "wall_id": "w1",
+    "offset": 2.218,
+    "width": 0.954,
+    "type": "window",
+    "height": 1.3,
+    "sill_height": 0.9,
+    "confidence": 0.905
+   },
+   {
+    "id": "door2",
+    "wall_id": "w2",
+    "offset": 0.793,
+    "width": 0.966,
+    "type": "hinged_door",
+    "height": 2.0,
+    "is_entrance": false,
+    "hinge": "end",
+    "swing_side": "left",
+    "max_angle": 90,
+    "confidence": 0.983
+   },
+   {
+    "id": "door3",
+    "wall_id": "w6",
+    "offset": 0.728,
+    "width": 0.817,
+    "type": "hinged_door",
+    "height": 2.0,
+    "is_entrance": false,
+    "hinge": "end",
+    "swing_side": "left",
+    "max_angle": 90,
+    "confidence": 0.914
+   }
+  ],
+  "rooms": [
+   {
+    "id": "room1",
+    "name": "방",
+    "type": "main",
+    "polygon": [
+     [
+      0.0,
+      6.014
+     ],
+     [
+      1.859,
+      6.014
+     ],
+     [
+      1.859,
+      4.009
+     ],
+     [
+      1.927,
+      4.009
+     ],
+     [
+      1.927,
+      3.957
+     ],
+     [
+      4.34,
+      3.957
+     ],
+     [
+      4.34,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "id": "room2",
+    "name": "화장실",
+    "type": "bathroom",
+    "polygon": [
+     [
+      4.34,
+      4.062
+     ],
+     [
+      1.995,
+      4.062
+     ],
+     [
+      1.995,
+      6.014
+     ],
+     [
+      4.34,
+      6.014
+     ]
+    ]
+   }
+  ],
+  "furniture": [],
+  "avatar": {
+   "height": 1.62,
+   "body_radius": 0.225
+  },
+  "settings": {
+   "grid_snap": 0.05,
+   "wall_snap": 0.15,
+   "analysis_cell": 0.025,
+   "warn_margin": 0.1
+  }
+ },
+ "warnings": [
+  "바깥으로 난 문이 2개입니다. 현관이 맞는지 확인하세요",
+  "문이 열리는 방향은 추정값입니다. 보정 화면에서 확인하세요"
+ ],
+ "report": {
+  "origin_px": [
+   130.0,
+   180.61439588688947
+  ],
+  "image_size": [
+   600,
+   849
+  ],
+  "room_coverage": 0.997,
+  "wall_coverage": 0.987,
+  "broken_room": 0.0,
+  "outside_room": 0.0
+ }
+}

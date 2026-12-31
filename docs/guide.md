@@ -18,6 +18,8 @@ npm run build    # 배포용 정적 파일(dist/)
 
 도면 업로드를 쓰려면 다른 터미널에서 분석 서버도 켠다([평면도 인식 API](#평면도-인식-api)). 샘플, 배치, 걷기는 서버 없이 동작한다.
 
+웹 데모는 `npm run build`로 만든 `frontend/dist`를 `gh-pages` 브랜치에 올린 것이다. 자동으로 갱신되지 않으므로 화면을 고치면 다시 올린다.
+
 ## 도면 업로드와 2D 보정
 
 1. '도면 업로드'를 누르거나 그림을 창에 끌어다 놓는다.
@@ -49,6 +51,7 @@ shared/                  프론트와 백엔드가 함께 쓰는 계약
   furniture_presets.json   가구 7종 + 클리어런스
   samples/oneroom_6py.json    6평 원룸
   samples/tworoom_messy.json  수리 시연용 투룸
+  samples/plan_example.*      미리 인식해 둔 예시 도면(API 응답과 그림). 서버가 없을 때 업로드 창에서 연다
   build_samples.py         프리셋과 샘플을 생성
 frontend/src/
   lib/        순수 계산: geometry, grid, rules, plan(도면 API·현관 변경), analysis, optimizer, snap, movement, validate

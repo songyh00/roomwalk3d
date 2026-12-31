@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import tworoom from "@shared/samples/tworoom_messy.json";
 import sample from "@shared/samples/oneroom_6py.json";
+import example from "@shared/samples/plan_example.json";
 import { analyze } from "../lib/analysis";
 import { doorSector, entrancePoint, inAnyRoom } from "../lib/geometry";
 import { metricsOf } from "../lib/optimizer";
@@ -110,5 +111,15 @@ describe("저장소", () => {
     useStore.getState().loadPlan(result(), "blob:b"); useStore.getState().loadSample(0);
     expect(revoke).toHaveBeenCalledWith("blob:b"); expect(useStore.getState().imported).toBeNull(); expect(useStore.getState().planOpen).toBe(false);
     revoke.mockRestore();
+  });
+});
+
+describe("예시 도면", () => {
+  it("서버 없이 열리고 현관을 바꿀 수 있다", () => {
+    expect(useStore.getState().loadPlan(structuredClone(example) as unknown as PlanResult, "example.webp")).toBe(true);
+    const s = useStore.getState(), other = s.scene.openings.find((o) => isDoor(o) && !o.is_entrance)!;
+    expect(s.planOpen && s.imported?.image).toBe("example.webp");
+    s.setEntrance(other.id);
+    expect(useStore.getState().scene.openings.find((o) => o.is_entrance)?.id).toBe(other.id);
   });
 });

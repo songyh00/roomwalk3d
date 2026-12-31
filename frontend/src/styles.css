@@ -67,6 +67,7 @@ footer { margin-top: auto; padding: 0 14px 14px 308px; text-align: center; }
 button:disabled { opacity: .5; cursor: default; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .head h2 { font-size: 15px; margin: 0; } .head button { border: 0; padding: 4px 8px; }
 .upload { pointer-events: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 18px; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.example { display: grid; gap: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; } .example button { padding: 9px; font-size: 13px; }
 .upload::backdrop { background: rgb(29 43 54 / .5); }
 .upload form { display: grid; gap: 12px; } .upload p { margin: 0; } .upload small { color: var(--muted); }
 .server::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { getHealth, parsePlan, PY, type Health, type Scale } from "../lib/plan";
+import example from "@shared/samples/plan_example.json";
+import exampleImage from "@shared/samples/plan_example.webp";
+import { getHealth, parsePlan, PY, type Health, type PlanResult, type Scale } from "../lib/plan";
 import { useStore } from "../store/useStore";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp", "image/bmp"], MAX_MB = 20;
@@ -67,6 +69,11 @@ export function PlanUpload() {
     return () => { window.removeEventListener("dragover", drag); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
   }, []);
 
+  /** 미리 인식해 둔 도면. 서버가 없는 웹 데모에서도 인식 결과와 2D 보정을 볼 수 있다 */
+  const openExample = () => {
+    if (useStore.getState().loadPlan(structuredClone(example) as unknown as PlanResult, exampleImage)) useStore.getState().setPanel("uploadOpen", false);
+  };
+
   /** 입력이 잘못됐으면 안내 문장 */
   const readScale = (): Scale | string => {
     if (mode === "area") {
@@ -111,6 +118,13 @@ export function PlanUpload() {
       <form onSubmit={submit} noValidate>
         <div className="head"><h2 id="upload-title">도면 업로드</h2><button type="button" aria-label="닫기" onClick={close}>✕</button></div>
         <p className={`server ${tone}`} role="status">{status}</p>
+        {health === "offline" && (
+          <div className="example">
+            <p>내 도면을 인식하려면 분석 서버를 실행해야 합니다. 미리 인식해 둔 예시는 바로 볼 수 있습니다.</p>
+            <button type="button" className="primary" onClick={openExample}>예시 도면 열기</button>
+            <small>예시 도면: CubiCasa5K (CC BY-NC 4.0)</small>
+          </div>
+        )}
         <button type="button" className={over ? "drop over" : "drop"} disabled={busy} onClick={() => input.current?.click()}>
           {thumb ? <><img src={thumb} alt="" /><span>{file?.name}</span><small>눌러서 다른 그림 고르기</small></>
             : <><b>평면도 그림을 끌어다 놓거나 눌러서 고르세요</b><small>PNG, JPG, WEBP, BMP · {MAX_MB}MB까지 · 한 층만 있는 도면</small></>}
