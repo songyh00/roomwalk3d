@@ -4,7 +4,7 @@ import sample from "@shared/samples/oneroom_6py.json";
 import tworoom from "@shared/samples/tworoom_messy.json";
 import { analyze, findConflicts, josa } from "../lib/analysis";
 import { bounds, doorSector, entrancePoint, furniturePoly, inAnyRoom, verticalFov } from "../lib/geometry";
-import { moveAvatar, obstaclePolys } from "../lib/movement";
+import { moveAvatar, obstaclePolys, turnToward } from "../lib/movement";
 import { optimize } from "../lib/optimizer";
 import { insideRoom, migrate } from "../lib/rules";
 import { canPlace, resizeFurniture, snapFurniture } from "../lib/snap";
@@ -217,5 +217,13 @@ describe("최적화", () => {
   it("고정한 가구가 문제면 고정을 풀라고 알려준다", () => {
     const s = two(); s.furniture.find((f) => f.id === "bed")!.locked = true;
     const r = optimize(s, "repair"); expect(r.status).toBe("infeasible"); expect(r.reasons[0]).toContain("고정");
+  });
+});
+
+describe("걷는 쪽으로 돌기", () => {
+  it("가까운 쪽으로 돌아 목표에서 멈춘다", () => {
+    expect(turnToward(3, -3, 0.016)).toBeGreaterThan(3); // 180도를 넘어가는 쪽이 가깝다
+    let a = 0; for (let i = 0; i < 120; i++) a = turnToward(a, Math.PI / 2, 1 / 60);
+    expect(a).toBeCloseTo(Math.PI / 2, 3);
   });
 });

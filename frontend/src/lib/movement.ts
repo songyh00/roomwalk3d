@@ -49,3 +49,9 @@ export function chaseDistance(polys: Vec2[][], from: Vec2, dir: Vec2, max: numbe
   for (let d = step; d <= max; d += step) if (hits([from[0] + dir[0] * d, from[1] + dir[1] * d], margin, polys)) return d - step;
   return max;
 }
+
+/** 각도 from을 가까운 쪽으로 돌려 to에 부드럽게 다가간다(rad). */
+export function turnToward(from: number, to: number, dt: number, rate = 9): number {
+  const gap = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  return from + gap * (1 - Math.exp(-rate * dt));
+}

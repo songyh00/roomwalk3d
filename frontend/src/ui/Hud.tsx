@@ -161,8 +161,8 @@ function Hotbar() {
     <footer>
       <p className="hint">
         {carried ? "클릭해서 놓기 · R 회전 · F 좌우 반전 · Esc 취소"
-          : view === "orbit" ? "가구를 드래그해 옮기기 · 빈 곳을 드래그해 회전 · WASD 이동 · V 시점 바꾸기"
-          : "화면을 클릭한 뒤 마우스로 둘러보기 · WASD 이동 · 클릭으로 가구 집기 · V 시점 바꾸기"}
+          : view === "orbit" ? "가구를 드래그해 옮기기 · 빈 곳을 드래그해 회전 · WASD·방향키 이동 · V 시점 바꾸기"
+          : "화면을 클릭한 뒤 마우스로 둘러보기 · WASD·방향키 이동 · 클릭으로 가구 집기 · V 시점 바꾸기"}
       </p>
       <div className="hotbar">
         {PRESETS.map((p, i) => (

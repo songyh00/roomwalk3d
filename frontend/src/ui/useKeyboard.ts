@@ -13,6 +13,10 @@ export function useKeyboard() {
       if (t instanceof HTMLSelectElement) return;
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); const s = useStore.getState(); if (s.undoFurniture) s.undoApply(); else s.undoPlan(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code.startsWith("Arrow")) {
+        if (t instanceof HTMLInputElement && t.type === "range") return; // 슬라이더 값 조절에 쓴다
+        e.preventDefault(); // 걷는 동안 패널이 스크롤되지 않게
+      }
       keys.add(e.code);
       if (e.repeat) return;
       const s = useStore.getState();

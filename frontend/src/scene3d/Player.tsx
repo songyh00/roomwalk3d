@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { bounds, eyeHeight, verticalFov } from "../lib/geometry";
-import { chaseDistance, moveAvatar, obstaclePolys, sightPolys } from "../lib/movement";
+import { chaseDistance, moveAvatar, obstaclePolys, sightPolys, turnToward } from "../lib/movement";
 import type { Vec2 } from "../lib/types";
 import { avatar, useStore } from "../store/useStore";
 import { keys } from "../ui/useKeyboard";
@@ -11,6 +11,9 @@ import { keys } from "../ui/useKeyboard";
 const WALK = 1.3, RUN = 2.4; // m/s
 export const HUMAN_FOV = 65, LISTING_FOV = 95, CHASE_FOV = 80; // 수평 화각
 const CHASE = 2.3, SHOULDER = 0.38; // 3인칭 카메라가 캐릭터 뒤로 떨어진 거리와 어깨 옆으로 비킨 거리(m)
+
+/** 둘 중 하나라도 누르고 있으면 1 */
+const held = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
 
 export function Player() {
   const scene = useStore((s) => s.scene), view = useStore((s) => s.view), wide = useStore((s) => s.wideLens);
@@ -20,7 +23,7 @@ export function Player() {
   const aspect = useThree((s) => s.size.width / s.size.height);
   const body = useRef<THREE.Group>(null);
   const polys = useMemo(() => obstaclePolys(scene), [scene]), sight = useMemo(() => sightPolys(scene), [scene]);
-  const chase = useRef(CHASE);
+  const chase = useRef(CHASE), turned = useRef(0); // turned: 1인칭에서 이동 키를 누른 뒤 시선이 돌아간 각도
   const b = bounds(scene), cx = (b.minX + b.maxX) / 2, cz = (b.minY + b.maxY) / 2;
   const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
 
@@ -39,17 +42,26 @@ export function Player() {
 
   useFrame((_, dt) => {
     const step = Math.min(dt, 0.05);
-    const f = Number(keys.has("KeyW")) - Number(keys.has("KeyS")), r = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+    const f = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown"), r = held("KeyD", "ArrowRight") - held("KeyA", "ArrowLeft");
     let yaw = avatar.heading;
     if (view === "orbit") yaw = Math.atan2(camera.position.x - cx, camera.position.z - cz); // 화면 위쪽 = 앞
     const n = Math.hypot(f, r);
+    if (view !== "first" || !n) turned.current = 0;
+    yaw -= turned.current; // 키를 누르는 동안은 누르기 시작했을 때 보던 쪽이 기준. 그러지 않으면 제자리에서 계속 돈다
     const speed = keys.has("ShiftLeft") ? RUN : WALK;
     const d: Vec2 = n
       ? [((-Math.sin(yaw) * f + Math.cos(yaw) * r) / n) * speed * step, ((-Math.cos(yaw) * f - Math.sin(yaw) * r) / n) * speed * step]
       : [0, 0];
     avatar.moving = n > 0;
     avatar.pos = moveAvatar(scene, polys, avatar.pos, d);
-    if (view === "orbit" && n) avatar.heading = Math.atan2(-d[0], -d[1]);
+    if (n) {
+      // 어느 시점에서나 걷는 쪽으로 돈다. 3인칭은 몸만, 1인칭은 시선까지
+      const go = Math.atan2(-d[0], -d[1]);
+      if (view === "orbit") avatar.heading = avatar.facing = go;
+      else if (view === "third") avatar.facing = turnToward(avatar.facing, go, step);
+      else { turned.current = turnToward(turned.current, go - yaw, step); avatar.heading = yaw + turned.current; }
+    }
+    if (view === "first") avatar.facing = avatar.heading;
     if (view === "first") {
       camera.rotation.order = "YXZ";
       camera.position.set(avatar.pos[0], eyeHeight(scene.avatar.height), avatar.pos[1]);
@@ -71,7 +83,7 @@ export function Player() {
     if (body.current) {
       body.current.visible = !hidden;
       body.current.position.set(avatar.pos[0], 0, avatar.pos[1]);
-      body.current.rotation.y = avatar.heading;
+      body.current.rotation.y = avatar.facing;
     }
   });
 
