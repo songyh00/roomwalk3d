@@ -69,7 +69,7 @@ export function PlanUpload() {
     return () => { window.removeEventListener("dragover", drag); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
   }, []);
 
-  /** 미리 인식해 둔 도면. 서버가 없는 웹 데모에서도 인식 결과와 2D 보정을 볼 수 있다 */
+  /** 미리 인식해 둔 도면. 서버가 없는 웹 데모에서도 인식 결과와 도면 보정을 볼 수 있다 */
   const openExample = () => {
     if (useStore.getState().loadPlan(structuredClone(example) as unknown as PlanResult, exampleImage)) useStore.getState().setPanel("uploadOpen", false);
   };

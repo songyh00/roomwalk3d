@@ -108,7 +108,7 @@ function Solver() {
 }
 
 function Toolbar() {
-  const { view, wideLens, showHeatmap, scene, planOpen } = useStore();
+  const { view, wideLens, showHeatmap, scene, planOpen, planEditing } = useStore();
   const { setView, toggle, toggleGrid, setHeight, loadScene, loadSample, say, cancel, setPanel } = useStore.getState();
   const file = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
@@ -146,7 +146,7 @@ function Toolbar() {
       <button onClick={click(toggleGrid)}>격자 {Math.round(scene.settings.grid_snap * 100)}cm</button>
       <span className="spacer" />
       <button className="primary" onClick={click(() => setPanel("uploadOpen", true))}>도면 업로드</button>
-      <button aria-pressed={planOpen} onClick={click(() => setPanel("planOpen", !planOpen))}>2D 보정</button>
+      <button aria-pressed={planOpen && planEditing} onClick={click(() => { setPanel("planOpen", !(planOpen && planEditing)); setPanel("planEditing", true); })}>구조 수정</button>
       <button onClick={click(() => file.current?.click())}>열기</button>
       <button onClick={click(save)}>저장</button>
       {SAMPLES.map((x, i) => <button key={x.label} onClick={click(() => loadSample(i))}>{x.label}</button>)}

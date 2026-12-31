@@ -37,7 +37,7 @@ interface State {
   imported: Imported | null;
   uploadOpen: boolean;
   planOpen: boolean;
-  /** 2D 보정에서 구조 수정 탭을 연 상태 */
+  /** 도면 보정에서 구조 수정 탭을 연 상태 */
   planEditing: boolean;
   solving: Mode | null;
   outcome: Outcome | null;

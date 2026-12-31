@@ -20,11 +20,11 @@ npm run build    # 배포용 정적 파일(dist/)
 
 웹 데모는 `npm run build`로 만든 `frontend/dist`를 `gh-pages` 브랜치에 올린 것이다. 자동으로 갱신되지 않으므로 화면을 고치면 다시 올린다.
 
-## 도면 업로드와 2D 보정
+## 도면 업로드와 도면 보정
 
 1. '도면 업로드'를 누르거나 그림을 창에 끌어다 놓는다.
 2. 전용면적(㎡·평)이나 실측 가로·세로(m)를 넣는다. 비워 두면 문 폭으로 크기를 추정한다. 실측은 인식된 방 전체의 안쪽 폭·높이 기준이다.
-3. 결과가 3D로 열리고 오른쪽에 2D 보정 패널이 뜬다. 확인할 점이 있으면 노란 상자에 나온다.
+3. 결과가 3D로 열리고 오른쪽에 도면 보정 패널이 뜬다. 확인할 점이 있으면 노란 상자에 나온다.
 4. 실제 현관인 문을 누르면 동선 시작점이 바뀐다. 서버를 다시 부르지 않으며 놓아 둔 가구는 그대로다.
 
 5. 잘못 인식한 곳은 '구조 수정' 탭에서 고친다. 모두 브라우저에서 계산하므로 서버가 없어도 된다.
@@ -69,7 +69,7 @@ frontend/src/
   workers/    analysis.worker.ts(실시간 히트맵), optimizer.worker.ts(배치 탐색)
   store/      Zustand 상태, Worker 연결
   scene3d/    Three.js 화면과 마우스 조작
-  ui/         HUD, 키보드, PlanUpload(도면 업로드), PlanPanel(2D 보정)
+  ui/         HUD, 키보드, PlanUpload(도면 업로드), PlanPanel(도면 보정)
 backend/floorplan/  vectorize(마스크→Scene), infer(그림→Scene), validate, synthetic(시험용 도면)
 backend/app/        FastAPI: main(평면도 업로드 → Scene), segmenter(모델 캐시)
 training/           prepare_cubicasa, train, evaluate, make_synthetic, prepare_aihub, evaluate_aihub, configs/

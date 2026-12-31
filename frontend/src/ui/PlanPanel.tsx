@@ -65,7 +65,7 @@ function OpeningFix({ o, run }: { o: Opening; run: (e: (s: Scene) => Edit) => bo
   );
 }
 
-/** 2D 보정: 원본 그림 위에 인식 결과를 겹쳐 보여 주고, 현관을 정하거나 잘못 읽은 구조를 고친다. 샘플처럼 그림이 없으면 도면만 그린다. */
+/** 도면 보정: 원본 그림 위에 인식 결과를 겹쳐 보여 주고, 현관을 정하거나 잘못 읽은 구조를 고친다. 샘플처럼 그림이 없으면 도면만 그린다. */
 export function PlanPanel() {
   const scene = useStore((s) => s.scene), imported = useStore((s) => s.imported), undoCount = useStore((s) => s.planUndo.length), editing = useStore((s) => s.planEditing);
   const { setEntrance, dismissWarnings, setPanel, say, editPlan, undoPlan } = useStore.getState();
@@ -118,8 +118,8 @@ export function PlanPanel() {
   const cls = (name: string, on?: boolean) => `${name}${choosing ? " pickable" : ""}${on ? " chosen" : ""}`;
 
   return (
-    <section className={editing ? "panel plan editing" : "panel plan"} aria-label="2D 보정">
-      <div className="head"><h2>2D 보정</h2><button aria-label="2D 보정 닫기" onClick={() => setPanel("planOpen", false)}>✕</button></div>
+    <section className={editing ? "panel plan editing" : "panel plan"} aria-label="도면 보정">
+      <div className="head"><h2>도면 보정</h2><button aria-label="도면 보정 닫기" onClick={() => setPanel("planOpen", false)}>✕</button></div>
       <div className="tabs2">
         <button aria-pressed={!editing} onClick={click(() => { setPanel("planEditing", false); start("select"); })}>현관 지정</button>
         <button aria-pressed={editing} onClick={click(() => setPanel("planEditing", true))}>구조 수정</button>
