@@ -12,10 +12,10 @@ RoomWalk 3D detects walls, doors, windows, and rooms in a floor plan, rebuilds t
 
 ## Overview & Key Features
 
-- **Floor Plan to 3D**: Upload an image with its floor area or measured size. A segmentation model finds the structure, and a vectorizer converts it into walls, openings, and rooms in meters.
+- **Floor Plan to 3D**: Upfload an image with its floor area or measured size. A segmentation model finds the structure, and a vectorizer converts it into walls, openings, and rooms in meters.
 - **2D Correction**: Compare the result with the original image, set the real entrance, and fix recognition errors: exclude shared spaces, draw or remove walls, add missing rooms, and edit doors and windows, with undo.
 - **Live Walkability Map**: See the reachable floor area, the narrowest passage, and door or furniture conflicts update as items move.
-- **Layout Optimizer**: Fix a blocked layout by moving as few items as possible, or generate up to three full arrangements. It runs in the browser in a Web Worker.
+- **Layout Optimizer**: Fix a blocked layout by moving as few items as possible, or generate up to three full arrangements. It runs in the browser in a Web Worker. It scores free space, passage width, and a few fixed rules, not how people usually arrange furniture, so some suggestions may feel awkward to live with.
 - **Three Views**: Arrange furniture from above, follow your character in third person, or look through its eyes in first person, with an adjustable height and a choice of human or wide-angle lens.
 
 ---
